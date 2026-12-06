@@ -1,0 +1,31 @@
+# MATLAB / Simulink generated artifacts & caches
+slprj/
+sfprj/
+*.slxc
+*.asv
+*.autosave
+*.slx.autosave
+*.slx.r20*
+*.mdl.autosave
+*.mex*
+*.p
+*.m~
+*.mat.bak
+*_ert_rtw/
+*_grt_rtw/
+*_sfun*
+codegen/
+
+# MATLAB project / editor temp files
+.SimulinkProject/
+resources/project/
+*.prj.bak
+
+# OS & editor clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.swo
+*.tmp
+*.log

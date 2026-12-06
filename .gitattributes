@@ -1,0 +1,19 @@
+# Text source and configuration files (LF line endings for clean cross-platform Git diffs)
+*.m     text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.txt   text eol=lf
+*.tex   text eol=lf
+*.csv   text eol=lf
+.gitignore      text eol=lf
+.gitattributes  text eol=lf
+
+# Binary MATLAB/Simulink and exported figure files
+*.slx   binary
+*.mdl   binary
+*.mat   binary
+*.fig   binary
+*.png   binary
+*.pdf   binary
+*.eps   binary
+*.svg   binary
