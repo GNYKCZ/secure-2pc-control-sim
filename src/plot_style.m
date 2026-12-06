@@ -46,5 +46,7 @@ end
 png_path = fullfile(out_dir, [base_name, '.png']);
 pdf_path = fullfile(out_dir, [base_name, '.pdf']);
 exportgraphics(fig, png_path, 'Resolution', 300, 'BackgroundColor', 'white');
+w_prev = warning('off', 'MATLAB:print:ContentTypeImageSuggested');
 exportgraphics(fig, pdf_path, 'ContentType', 'vector', 'BackgroundColor', 'white');
+warning(w_prev);
 end

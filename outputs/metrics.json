@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-06T12:11:16",
+  "timestamp": "2026-12-06T12:18:07",
   "matlab_version": "24.2.0.2712019 (R2024b)",
   "overall_status": "PASS",
-  "total_checks": 27,
-  "passed_checks": 27,
+  "total_checks": 31,
+  "passed_checks": 31,
   "failed_checks": 0,
   "provenance_note": "Deterministic protocol bytes/ops/serial bounds follow exact paper formulas; compute timing extrapolations are parameterized model evaluations based on measured STM32F103C8T6 single-op primitives (NOT new board-level hardware measurements).",
   "checks": [
@@ -12,7 +12,7 @@
       "status": "PASS",
       "value": 0,
       "criterion": "== 0",
-      "detail": "Zero MATLAB syntax errors across 15 files (warnings=0)"
+      "detail": "Zero MATLAB syntax errors across 19 files (warnings=0)"
     },
     {
       "id": "E1_beaver_correlated",
@@ -190,11 +190,39 @@
       "detail": "Word jump n_w=6->7 raises T1 T_s_min from 18.10 ms to 19.50 ms"
     },
     {
+      "id": "S0_servo_2pc_zero_err",
+      "status": "PASS",
+      "value": 0,
+      "criterion": "== 0 LSB",
+      "detail": "Two-Mass Servo F_{2^191-19} staged 2PC matches plaintext reference with 0 LSB error"
+    },
+    {
+      "id": "S1_servo_prefix_share",
+      "status": "PASS",
+      "value": 87.66,
+      "criterion": "> 87%",
+      "detail": "Two-Mass Servo (5x5, n_w=6) prefix accounts for 87.66% of peer logical bytes"
+    },
+    {
+      "id": "S2_servo_half_vs_full",
+      "status": "PASS",
+      "value": 948.128339079622,
+      "criterion": ">= 100x RMS",
+      "detail": "Servo full-period RMS=0.5403 rad vs half-period 0.00057 rad (948.1x)"
+    },
+    {
+      "id": "S3_servo_post_fails_prop_ok",
+      "status": "PASS",
+      "value": 6.511493733081898,
+      "criterion": "< 9.0 ms (100%)",
+      "detail": "Servo Simulink: post-sample 0% on-time (aborted=1); proposed 100% (max 6.51 ms)"
+    },
+    {
       "id": "ARTIFACTS_figures_exported",
       "status": "PASS",
-      "value": 5,
-      "criterion": "== 5 pairs",
-      "detail": "All 5 PNG+PDF figure pairs exported cleanly"
+      "value": 6,
+      "criterion": "== 6 pairs",
+      "detail": "All 6 PNG+PDF figure pairs exported cleanly"
     }
   ],
   "results": {
@@ -350,6 +378,24 @@
       ],
       "is_parameterized_extrapolation": true,
       "provenance_note": "Parameterized timing evaluation extrapolated from measured STM32F103C8T6 single-operator primitives (NOT new board-level hardware measurement)."
+    },
+    "servo": {
+      "omega_r_rad_s": 36.742346141747674,
+      "prefix_logic_fraction": 0.87662740235585868,
+      "prefix_bytes_dir": 707,
+      "max_2pc_int_err": 0,
+      "rho_half": 0.98301256090158162,
+      "rho_full": 1.1411098142942222,
+      "half_unstable": false,
+      "post_lower_bound_ms": 11.511096267361111,
+      "post_ontime_rate": 0,
+      "post_aborted": true,
+      "post_tail_rms_rad": 0.5,
+      "full_tail_rms_rad": 0.54025024703805746,
+      "half_tail_rms_rad": 0.000569807087047409,
+      "rms_ratio_full_vs_half": 948.128339079622,
+      "prop_ontime_rate": 1,
+      "prop_max_lat_ms": 6.511493733081898
     }
   }
 }

@@ -143,6 +143,11 @@ save_system(model_name, model_path);
 close_system(model_name, 0);
 fprintf('[build_models] Saved Simulink model: %s\n', model_path);
 
+%% 6. Also build Auxiliary Two-Mass Servo Model if builder exists
+if exist('build_servo_model', 'file') == 2
+    build_servo_model(force_rebuild);
+end
+
 end
 
 %% ===================== Subsystem Builders =====================
