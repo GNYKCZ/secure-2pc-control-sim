@@ -1,0 +1,355 @@
+{
+  "timestamp": "2026-12-06T12:11:16",
+  "matlab_version": "24.2.0.2712019 (R2024b)",
+  "overall_status": "PASS",
+  "total_checks": 27,
+  "passed_checks": 27,
+  "failed_checks": 0,
+  "provenance_note": "Deterministic protocol bytes/ops/serial bounds follow exact paper formulas; compute timing extrapolations are parameterized model evaluations based on measured STM32F103C8T6 single-op primitives (NOT new board-level hardware measurements).",
+  "checks": [
+    {
+      "id": "STATIC_checkcode_syntax",
+      "status": "PASS",
+      "value": 0,
+      "criterion": "== 0",
+      "detail": "Zero MATLAB syntax errors across 15 files (warnings=0)"
+    },
+    {
+      "id": "E1_beaver_correlated",
+      "status": "PASS",
+      "value": 1,
+      "criterion": "== 1",
+      "detail": "All split Beaver triples satisfy sum(<Z>_q) == Ux*Vx + Um*Vm mod p"
+    },
+    {
+      "id": "E1_trunc_no_wrap",
+      "status": "PASS",
+      "value": 1,
+      "criterion": "== 1",
+      "detail": "Zero modular wraparound across all Protocol 2 masked truncations"
+    },
+    {
+      "id": "E1_lemma1_vs_unsplit",
+      "status": "PASS",
+      "value": 0,
+      "criterion": "== 0",
+      "detail": "Lemma 1: staged split 2PC matches un-split 2PC with 0 LSB error"
+    },
+    {
+      "id": "E1_lemma1_vs_plaintext",
+      "status": "PASS",
+      "value": 0,
+      "criterion": "== 0",
+      "detail": "Lemma 1: staged 2PC matches plaintext Protocol-2 integer reference with 0 LSB error"
+    },
+    {
+      "id": "E1_trunc_err_bound",
+      "status": "PASS",
+      "value": 0.96687498688697815,
+      "criterion": "< 1.0 LSB",
+      "detail": "Single-step Protocol 2 truncation error strictly < 1 LSB (2^-25)"
+    },
+    {
+      "id": "E1_double_accuracy",
+      "status": "PASS",
+      "value": 8.1411667629538442E-7,
+      "criterion": "< 1e-5 A",
+      "detail": "Q25 2PC tracks double precision tightly (max |du|=8.14e-07 A, |dx|=2.49e-07 mm)"
+    },
+    {
+      "id": "E1_prefix_logic_share",
+      "status": "PASS",
+      "value": 88.72,
+      "criterion": "88%-90%",
+      "detail": "2-DOF AMB (6x6, n_w=6) prefix accounts for 88.72% of peer logical bytes"
+    },
+    {
+      "id": "E2_post_causal_criterion",
+      "status": "PASS",
+      "value": 14.354901736111113,
+      "criterion": ">= 11.0 ms",
+      "detail": "Post-sample lower bound 14.35 ms violates strict deadline D_u=11 ms (Eq. preshift-necessary)"
+    },
+    {
+      "id": "E2_sync_wait_fail",
+      "status": "PASS",
+      "value": 0.18515,
+      "criterion": "abort & crash",
+      "detail": "Sync waiting misses D_u, aborts, and crashes at 0.185 s"
+    },
+    {
+      "id": "E2_prefix_post_fail",
+      "status": "PASS",
+      "value": 0.18515,
+      "criterion": "abort & crash",
+      "detail": "Prefix post-sample misses D_u (0% on-time), aborts, and crashes at 0.185 s"
+    },
+    {
+      "id": "E2_full_period_limit_cycle",
+      "status": "PASS",
+      "value": 128.64229446940669,
+      "criterion": ">= 50x RMS",
+      "detail": "Full-period delay induces severe limit cycle (RMS=0.8698 mm, 128.6x proposed)"
+    },
+    {
+      "id": "E2_proposed_ontime_100",
+      "status": "PASS",
+      "value": 8.0825597983941577,
+      "criterion": "< 11.0 ms (100%)",
+      "detail": "Proposed pre-shift delivers 100% on-time (max lat 8.08 ms, margin 2.92 ms)"
+    },
+    {
+      "id": "E2_proposed_levitation",
+      "status": "PASS",
+      "value": 0.006761482202911148,
+      "criterion": "< 0.02 mm",
+      "detail": "Proposed maintains tight levitation (tail RMS 0.0068 mm, peak 0.406 mm)"
+    },
+    {
+      "id": "E2_pool_4slot_valid",
+      "status": "PASS",
+      "value": 3,
+      "criterion": "<= 4 slots",
+      "detail": "4-slot pool zero underflow; K_j^min = [3, 1, 2] <= 4"
+    },
+    {
+      "id": "E3_saturation_fb_decisive",
+      "status": "PASS",
+      "value": 68.100000000000009,
+      "criterion": "ON ok / OFF <200ms",
+      "detail": "Large offset saturation: FB ON survives (RMS=0.0001 mm); FB OFF crashes at 68.1 ms"
+    },
+    {
+      "id": "E3_fault_fb_decisive",
+      "status": "PASS",
+      "value": 134.70000000000005,
+      "criterion": "ON ok / OFF <300ms",
+      "detail": "X-axis 4-step bias fault: FB ON recovers; FB OFF crashes 134.7 ms after onset"
+    },
+    {
+      "id": "E3_mc_robustness_100",
+      "status": "PASS",
+      "value": 1,
+      "criterion": "100% (40/40)",
+      "detail": "40-run MC (noise+0.65ms skew+/-65us jitter): 100% survival & on-time, RMS=0.0066+/-0.0008 mm"
+    },
+    {
+      "id": "E3_phasic_jitter_isolation",
+      "status": "PASS",
+      "value": 0,
+      "criterion": "< 1e-12 mm",
+      "detail": "Phasic latch isolates +/-65 us jitter completely (max trajectory diff = 0.00e+00 mm)"
+    },
+    {
+      "id": "E4_half_stable_nw6",
+      "status": "PASS",
+      "value": 6,
+      "criterion": "nw=6, rho<0.86",
+      "detail": "Half-period: rho=0.8370, B_u=0.555 A (<3A), floor(log2p)>=190 => n_w=6 (2^191-19)"
+    },
+    {
+      "id": "E4_late90_nw7_jump",
+      "status": "PASS",
+      "value": 7,
+      "criterion": "nw=7, bits>190",
+      "detail": "Delta/Ts=0.90: unsaturated (B_u=0.602 A), l1=92.4, floor(log2p)>=191 => n_w=7 (2^223-235)"
+    },
+    {
+      "id": "E4_full_period_unstable",
+      "status": "PASS",
+      "value": 1.0157766779205601,
+      "criterion": "> 1.0",
+      "detail": "Full-period delay linearly unstable: rho(Psi) = 1.0158 > 1"
+    },
+    {
+      "id": "E4_word_jump_penalty",
+      "status": "PASS",
+      "value": 36.111111111111136,
+      "criterion": "comm>15%, mul>35%",
+      "detail": "n_w 6->7 adds +16.5% prefix bytes and +36.1% O(n_w^2) field mult cost"
+    },
+    {
+      "id": "E5_nominal_joint_feasible",
+      "status": "PASS",
+      "value": 19.623887453344818,
+      "criterion": "feasible & >5%",
+      "detail": "Nominal (24ms, 0.50) strictly inside joint feasible region (19.6% of grid)"
+    },
+    {
+      "id": "E5_preshift_enables_24ms",
+      "status": "PASS",
+      "value": 18.101127083333335,
+      "criterion": "pre<24 <post",
+      "detail": "T1 tier: pre-shift T_s_min=18.10 ms (<24 ms) vs post-sample 30.71 ms (>24 ms)"
+    },
+    {
+      "id": "E5_nw7_shrinks_feasibility",
+      "status": "PASS",
+      "value": 19.497830381944446,
+      "criterion": "> nw6 T_s_min",
+      "detail": "Word jump n_w=6->7 raises T1 T_s_min from 18.10 ms to 19.50 ms"
+    },
+    {
+      "id": "ARTIFACTS_figures_exported",
+      "status": "PASS",
+      "value": 5,
+      "criterion": "== 5 pairs",
+      "detail": "All 5 PNG+PDF figure pairs exported cleanly"
+    }
+  ],
+  "results": {
+    "exp1": {
+      "n_cycles": 120,
+      "prime_label": "2^191 - 19",
+      "all_beaver_correlated": true,
+      "all_trunc_no_wrap": true,
+      "max_int_err_vs_unsplit": 0,
+      "max_int_err_vs_plaintext": 0,
+      "max_trunc_err_lsb": 0.96687498688697815,
+      "max_u_err_vs_double": 8.1411667629538442E-7,
+      "max_X_err_vs_double": 5.0245660245806789E-6,
+      "max_pos_diff_vs_double_mm": 2.4902830846745827E-7,
+      "prefix_logic_fraction": 0.88716308816811329,
+      "prefix_bytes_dir": 971,
+      "peer_logic_total_bytes": 2189
+    },
+    "exp2": {
+      "post_lower_bound_ms": 14.354901736111113,
+      "post_fails_causal_criterion": true,
+      "sync_crashed": true,
+      "sync_t_crash_s": 0.18515,
+      "sync_ontime_rate": 0,
+      "sync_aborted": true,
+      "post_crashed": true,
+      "post_t_crash_s": 0.18515,
+      "post_ontime_rate": 0,
+      "post_aborted": true,
+      "post_first_lat_ms": 14.323159886356995,
+      "full_crashed": false,
+      "full_ontime_rate": 1,
+      "full_tail_rms_mm": 0.86981258459654864,
+      "full_peak_disp_mm": 1.7427762682354342,
+      "prop_crashed": false,
+      "prop_ontime_rate": 1,
+      "prop_max_lat_ms": 8.0825597983941577,
+      "prop_min_margin_ms": 2.9174402016058423,
+      "prop_tail_rms_mm": 0.006761482202911148,
+      "prop_peak_disp_mm": 0.40605618782069064,
+      "prop_Kmin": [
+        3,
+        1,
+        2
+      ],
+      "prop_pool_underflow": false,
+      "rms_ratio_full_vs_prop": 128.64229446940669
+    },
+    "exp3": {
+      "sat_on_crashed": false,
+      "sat_on_final_rms_mm": 9.8146588820036164E-5,
+      "sat_off_crashed": true,
+      "sat_off_t_crash_ms": 68.100000000000009,
+      "flt_on_crashed": false,
+      "flt_on_final_rms_mm": 0.000443621132763097,
+      "flt_off_crashed": true,
+      "flt_off_t_crash_after_onset_ms": 134.70000000000005,
+      "flt_off_peak_y_mm": 1.6922122325686035,
+      "mc_runs": 40,
+      "mc_survival_rate": 1,
+      "mc_ontime_all_rate": 1,
+      "mc_tail_rms_mean_mm": 0.0065519709620088422,
+      "mc_tail_rms_std_mm": 0.00082900464055952442,
+      "mc_max_lat_overall_ms": 8.0830426063919969,
+      "jitter_isolation_max_diff_mm": 0
+    },
+    "exp4": {
+      "half_rho": 0.83703459462806873,
+      "half_alpha": 7.4120782355235333,
+      "half_l1_gain": 17.484851689594478,
+      "half_max_Bu": 0.55526365006312228,
+      "half_unsaturated": true,
+      "half_bits_cons": 190,
+      "half_nw": 6,
+      "late90_rho": 0.98682309903322163,
+      "late90_l1_gain": 92.418185181806138,
+      "late90_max_Bu": 0.602473696375427,
+      "late90_unsaturated": true,
+      "late90_bits_cons": 191,
+      "late90_nw": 7,
+      "full_rho": 1.0157766779205601,
+      "nw_jump_delta_ratio": 0.82,
+      "unstab_delta_ratio": 0.95,
+      "comm_prefix_increase_pct": 16.4778578784758,
+      "arith_mul_increase_pct": 36.111111111111136,
+      "t_p1_total_nw6_ms": 3.0952072916666671,
+      "t_p1_total_nw7_ms": 4.1141400173611116,
+      "t_post_nw6_ms": 14.354901736111113,
+      "t_post_nw7_ms": 16.29116779513889,
+      "provenance_note": "Parameterized timing evaluation extrapolated from measured STM32F103C8T6 single-operator primitives (NOT new board-level hardware measurement)."
+    },
+    "exp5": {
+      "nominal_point_feasible": true,
+      "joint_feasible_grid_pct": 19.623887453344818,
+      "amb_nw6_Ts_min_T1_ms": 18.101127083333335,
+      "amb_nw6_Ts_min_post_T1_ms": 30.709803472222227,
+      "amb_nw7_Ts_min_T1_ms": 19.497830381944446,
+      "amb_nw6_Ts_min_T3_ms": 7.7922290674603172,
+      "servo_nw6_Ts_min_T1_ms": 14.958147395833333,
+      "Ts_min_preshift_table": [
+        [
+          18.503522222222223,
+          15.343522222222223,
+          7.9443666666666664
+        ],
+        [
+          14.958147395833333,
+          12.900369618055555,
+          6.8185711061507934
+        ],
+        [
+          18.101127083333335,
+          14.998015972222223,
+          7.7922290674603172
+        ],
+        [
+          19.497830381944446,
+          16.046274826388888,
+          8.2663717509920644
+        ],
+        [
+          18.860791666666668,
+          15.757680555555556,
+          8.1177996031746034
+        ]
+      ],
+      "Ts_min_post_table": [
+        [
+          28.828133333333337,
+          23.012133333333335,
+          11.420628571428573
+        ],
+        [
+          25.022192534722222,
+          20.450636979166667,
+          10.233955530753967
+        ],
+        [
+          30.709803472222227,
+          24.154247916666666,
+          11.962931646825396
+        ],
+        [
+          34.582335590277779,
+          27.10944670138889,
+          13.29496922123016
+        ],
+        [
+          40.22378888888889,
+          31.108233333333338,
+          15.126068253968254
+        ]
+      ],
+      "is_parameterized_extrapolation": true,
+      "provenance_note": "Parameterized timing evaluation extrapolated from measured STM32F103C8T6 single-operator primitives (NOT new board-level hardware measurement)."
+    }
+  }
+}
