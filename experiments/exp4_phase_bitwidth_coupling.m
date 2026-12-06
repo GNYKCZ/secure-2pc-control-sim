@@ -20,34 +20,36 @@ function res4 = exp4_phase_bitwidth_coupling(cfg, fig_dir)
 fprintf('\n=== [Exp 4] Actuation Phase -> Bit-Width Coupling & Same-Phase 6w vs 7w Control Study ===\n');
 p = cfg.plant; t = cfg.timing; hw = cfg.hw; fp = cfg.fp;
 
-%% 1. Fine Phase Sweep over Delta/Ts in [0, 1] (201 points)
-ratios = linspace(0.0, 1.0, 201)';
+%% 1. Fine Phase Sweep over Delta/Ts in [0, 1] (densified 0.002 step across [0.80, 0.95])
+ratios = unique([linspace(0.0, 0.80, 161), 0.80:0.002:0.95, linspace(0.95, 1.0, 26)]');
 n_pts = numel(ratios);
 
-rho_arr        = NaN(n_pts, 1);
-alpha_arr      = NaN(n_pts, 1);
-l1_gain_arr    = NaN(n_pts, 1);
-max_op_arr     = NaN(n_pts, 1);
-max_Bu_arr     = NaN(n_pts, 1);
-unsat_arr      = false(n_pts, 1);
-bits_exact_int = NaN(n_pts, 1);
-bits_cons      = NaN(n_pts, 1);
-nw_cons_arr    = NaN(n_pts, 1);
-nw_exact_arr   = NaN(n_pts, 1);
+rho_arr         = NaN(n_pts, 1);
+alpha_arr       = NaN(n_pts, 1);
+l1_gain_arr     = NaN(n_pts, 1);
+max_op_arr      = NaN(n_pts, 1);
+max_Bu_arr      = NaN(n_pts, 1);
+unsat_arr       = false(n_pts, 1);
+bits_exact_cont = NaN(n_pts, 1);
+bits_exact_int  = NaN(n_pts, 1);
+bits_cons       = NaN(n_pts, 1);
+nw_cons_arr     = NaN(n_pts, 1);
+nw_exact_arr    = NaN(n_pts, 1);
 
 for i = 1:n_pts
     D_i = ratios(i) * t.Ts;
     r = phasic_discretization(cfg, t.Ts, D_i);
-    rho_arr(i)        = r.rho;
-    alpha_arr(i)      = r.alpha;
-    l1_gain_arr(i)    = r.l1_gain_eps_a;
-    max_op_arr(i)     = r.max_operand;
-    max_Bu_arr(i)     = r.max_B_u;
-    unsat_arr(i)      = r.is_unsaturated;
-    bits_exact_int(i) = r.min_log2_p_exact_int;
-    bits_cons(i)      = r.min_floor_log2_p;
-    nw_cons_arr(i)    = r.nw;
-    nw_exact_arr(i)   = r.nw_exact;
+    rho_arr(i)         = r.rho;
+    alpha_arr(i)       = r.alpha;
+    l1_gain_arr(i)     = r.l1_gain_eps_a;
+    max_op_arr(i)      = r.max_operand;
+    max_Bu_arr(i)      = r.max_B_u;
+    unsat_arr(i)       = r.is_unsaturated;
+    bits_exact_cont(i) = r.min_log2_p_exact;
+    bits_exact_int(i)  = r.min_log2_p_exact_int;
+    bits_cons(i)       = r.min_floor_log2_p;
+    nw_cons_arr(i)     = r.nw;
+    nw_exact_arr(i)    = r.nw_exact;
 end
 
 r_half = phasic_discretization(cfg, t.Ts, 0.50 * t.Ts);
@@ -190,6 +192,7 @@ res4.ell29_p6_corrupted = wc_p6_e29.corrupted;
 res4.ell29_p7_nowrap = wc_p7_e29.no_wrap;
 res4.comm_prefix_increase_pct = 100 * (rep7.bytes_prefix_dir - rep6.bytes_prefix_dir) / rep6.bytes_prefix_dir;
 res4.arith_mul_increase_pct   = 100 * ((7/6)^2 - 1);
+res4.p1_arith_increase_pct    = 100 * (rep7.t_p1_arith_total_ms - rep6.t_p1_arith_total_ms) / rep6.t_p1_arith_total_ms;
 res4.pure_online_lat_penalty_ms = rep7.b_online_preshift_ms - rep6.b_online_preshift_ms;
 res4.t_p1_total_nw6_ms = rep6.t_p1_arith_total_ms;
 res4.t_p1_total_nw7_ms = rep7.t_p1_arith_total_ms;
@@ -202,8 +205,9 @@ fprintf('  Conservative rule jump 6->7 at Delta/Ts=%.3f | Exact Eq.(4) jump 6->7
 fprintf('  Worst-case corner: ell_v=28 6w nowrap=%d (margin +%.2fb) | ell_v=29 6w wraps=%d (corrupted=%d) vs 7w nowrap=%d (+%.2fb)\n', ...
     wc_p6_e28.no_wrap, wc_p6_e28.margin_bits, ~wc_p6_e29.no_wrap, wc_p6_e29.corrupted, ...
     wc_p7_e29.no_wrap, wc_p7_e29.margin_bits);
-fprintf('  Pure 6w->7w penalty at same phase: b_online +%.2f ms | Prefix +%.1f%% | O(n_w^2) mul +%.1f%%\n', ...
-    res4.pure_online_lat_penalty_ms, res4.comm_prefix_increase_pct, res4.arith_mul_increase_pct);
+fprintf('  Pure 6w->7w penalty at same phase: b_online +%.2f ms | Prefix +%.1f%% | O(n_w^2) mul +%.1f%% | P1 arith +%.1f%% (%.2f->%.2f ms)\n', ...
+    res4.pure_online_lat_penalty_ms, res4.comm_prefix_increase_pct, res4.arith_mul_increase_pct, ...
+    res4.p1_arith_increase_pct, rep6.t_p1_arith_total_ms, rep7.t_p1_arith_total_ms);
 
 %% Publication-Grade Figure 4 (2x2, Noto Serif SC, Exact vs Conservative + Same-Phase 6w vs 7w)
 st = plot_style();
@@ -253,26 +257,29 @@ xlabel(ax2, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size
 title(ax2, '(b) 推迟施加相位引发扰动放大与包络抬升', 'FontSize', st.font_size_title);
 st.style_legend(legend(ax2, 'Location', 'northwest'), 'framed');
 
-% Panel (c): Exact Eq. (4) vs Conservative Integer Rule vs 6-Word Modulus Limits
+% Panel (c): Exact Eq. (3.6) (continuous & integer ell_v) vs Conservative Rule Eq. (3.7)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 yyaxis(ax3, 'left');
+plot(ax3, ratios(valid), bits_exact_cont(valid), '-.', 'Color', [0.00, 0.56, 0.50], 'LineWidth', 1.45, ...
+    'DisplayName', '精确式(3.6) 连续下界');
 stairs(ax3, ratios(valid), bits_exact_int(valid), '-', 'Color', st.c_purple, 'LineWidth', 1.65, ...
-    'DisplayName', '精确式(4) log_2{\it p}_{min} (整数 {\it l}_v)');
+    'DisplayName', '精确式(3.6) 整数 {\it l}_v 界');
 stairs(ax3, ratios(valid), bits_cons(valid), '--', 'Color', st.c_blue, 'LineWidth', 1.65, ...
-    'DisplayName', '保守整数判据 \lfloorlog_2{\it p}\rfloor 下界');
-yline(ax3, 190.0, ':', 'Color', st.c_red, 'LineWidth', 1.2, ...
-    'DisplayName', '6 字保守上限 \lfloorlog_2{\it p}_6\rfloor = 190');
+    'DisplayName', '保守式(3.7) 工程选型下界');
+yline(ax3, 190.0, ':', 'Color', st.c_red, 'LineWidth', 1.15, 'HandleVisibility', 'off');
 yline(ax3, log2_p6, '-.', 'Color', st.c_dark, 'LineWidth', 1.05, ...
-    'DisplayName', '6 字精确上限 log_2{\it p}_6 \approx 191.0');
+    'DisplayName', '6 字精确界 log_2(2^{191}-19)\approx191.0');
+text(ax3, 0.02, 190.06, '\lfloorlog_2{\it p}_6\rfloor=190', 'FontName', st.font_name, ...
+    'FontSize', 6.3, 'Color', st.c_red, 'VerticalAlignment', 'bottom');
 ylabel(ax3, '所需素域模数位宽 (bit)', 'FontSize', st.font_size_label);
 ax3.YColor = st.c_blue;
 ylim(ax3, [188.0, 193.6]);
 
 yyaxis(ax3, 'right');
 stairs(ax3, ratios(valid), nw_cons_arr(valid), '-', 'Color', st.c_red, 'LineWidth', 1.8, ...
-    'DisplayName', '保守判据字数 {\it n}_w (0.82 换档)');
+    'DisplayName', sprintf('保守字数 {\\it n}_w (%.3f 换档)', jump_ratio));
 stairs(ax3, ratios(valid), nw_exact_arr(valid), ':', 'Color', st.c_green, 'LineWidth', 1.8, ...
-    'DisplayName', sprintf('精确判据字数 (%.2f 换档)', jump_ratio_exact));
+    'DisplayName', sprintf('精确字数 (%.3f 换档)', jump_ratio_exact));
 ylabel(ax3, '机器字数 {\it n}_w', 'FontSize', st.font_size_label);
 ax3.YColor = st.c_red;
 ylim(ax3, [5.5, 7.6]);
@@ -285,7 +292,7 @@ xlabel(ax3, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size
 title(ax3, '(c) 精确判据与保守判据的 6\rightarrow7 字换档边界辨析', 'FontSize', st.font_size_title);
 lgd3 = legend(ax3, 'Location', 'northwest');
 st.style_legend(lgd3, 'framed');
-lgd3.FontSize = 6.5;
+lgd3.FontSize = 6.3;
 
 % Panel (d): Controlled Same-Phase 6-Word vs 7-Word Comparison (0.50, 0.80, 0.82, 0.90)
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
@@ -294,18 +301,19 @@ mgn6_arr = [sp_rows.margin_Du11_nw6_ms];
 mgn7_arr = [sp_rows.margin_Du11_nw7_ms];
 bh = bar(ax4, 1:n_sp, [mgn6_arr; mgn7_arr]', 'grouped', 'BarWidth', 0.54, 'EdgeColor', 'none');
 bh(1).FaceColor = st.c_blue; bh(1).DisplayName = '6 字 {\it p}_6: {\it D}_u(11)-{\it b}_{on}';
-bh(2).FaceColor = st.c_red;  bh(2).DisplayName = '7 字 {\it p}_7: {\it D}_u(11)-{\it b}_{on}';
+bh(2).FaceColor = st.c_red;  bh(2).DisplayName = sprintf('7 字 {\\it p}_7: O({\\it n}_w^2)+%.1f%% / P1+%.1f%%', ...
+    res4.arith_mul_increase_pct, res4.p1_arith_increase_pct);
 for k_s = 1:n_sp
-    text(ax4, k_s - 0.14, mgn6_arr(k_s) + 0.08, sprintf('%.2f', mgn6_arr(k_s)), ...
+    text(ax4, k_s - 0.14, mgn6_arr(k_s) + 0.07, sprintf('%.2f', mgn6_arr(k_s)), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 6.8, 'Color', st.c_blue);
-    text(ax4, k_s + 0.14, mgn7_arr(k_s) + 0.08, sprintf('%.2f', mgn7_arr(k_s)), ...
+        'FontName', st.font_name, 'FontSize', 6.6, 'Color', st.c_blue);
+    text(ax4, k_s + 0.14, mgn7_arr(k_s) + 0.07, sprintf('%.2f', mgn7_arr(k_s)), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 6.8, 'Color', st.c_red);
+        'FontName', st.font_name, 'FontSize', 6.6, 'Color', st.c_red);
 end
 ylabel(ax4, '固定 {\it D}_u=11 ms 在线验收余量* (ms)', 'FontSize', st.font_size_label);
 ax4.YColor = st.c_blue;
-ylim(ax4, [0, 5.7]);
+ylim(ax4, [0, 6.25]);
 
 yyaxis(ax4, 'right');
 bit_mgn6 = [sp_rows.p6_margin_bits];
@@ -314,7 +322,7 @@ plot(ax4, 1:n_sp, bit_mgn6, 'o--', 'Color', st.c_green, 'LineWidth', st.lw_main,
     'DisplayName', '6 字取模前余量 (bit)');
 for k_s = 1:n_sp
     if bit_mgn6(k_s) >= 1.5
-        y_txt = bit_mgn6(k_s) + 0.12;
+        y_txt = bit_mgn6(k_s) + 0.11;
         va_s = 'bottom';
     else
         y_txt = bit_mgn6(k_s) - 0.16;
@@ -335,9 +343,9 @@ xticklabels(ax4, {'0.50 (6w)', '0.80 (6w)', '0.82 (7w*)', '0.90 (7w*)'});
 xtickangle(ax4, 0);
 xlabel(ax4, '固定施加相位 \Delta / {\it T}_s (*为保守判据换档)', 'FontSize', st.font_size_label);
 title(ax4, '(d) 同相位 6 字 vs 7 字控制变量对照 (剥离纯位宽代价)*', 'FontSize', st.font_size_title);
-lgd4 = legend(ax4, 'Location', 'north', 'NumColumns', 2);
+lgd4 = legend(ax4, 'Location', 'north', 'NumColumns', 1);
 st.style_legend(lgd4, 'framed');
-lgd4.FontSize = 6.5;
+lgd4.FontSize = 6.3;
 
 st.save_figure(fig, fig_dir, 'fig4_exp4_phase_bitwidth_coupling');
 close(fig);

@@ -24,8 +24,11 @@ Mx_v2 = [c.C, c.C * c.L; c.A, c.A * c.L]; % 6 x 6 state-prefix column block (nx_
 Mm_v2 = [c.Dm; c.Bm];                     % 6 x 2 measurement-suffix block (UNCHANGED!)
 nx_ext = nx + nu;
 
-core1 = secure_2pc_core(fp.b_nominal, fp.c_nominal, lf, fp.kappa, 202610);
-core2 = secure_2pc_core(fp.b_nominal, fp.c_nominal, lf, fp.kappa, 202611);
+By_bits_v1 = fp.ell_c + 27 + ceil(log2(p.nd));
+ell_c_v2   = ceil(log2(max(abs([Mx_v2(:); Mm_v2(:)])) * 2^lf));
+By_bits_v2 = ell_c_v2 + 27 + ceil(log2(nx_ext + nm));
+core1 = secure_2pc_core(fp.b_nominal, fp.c_nominal, lf, fp.kappa, 202610, By_bits_v1);
+core2 = secure_2pc_core(fp.b_nominal, fp.c_nominal, lf, fp.kappa, 202611, By_bits_v2);
 
 % Encode & secret-share Variant 1 and Variant 2 matrices
 Mx1_fp = core1.encode_double_mat(c.Mx);   Mm1_fp = core1.encode_double_mat(c.Mm);
@@ -60,6 +63,9 @@ t_vec = (0:N-1)' * t.Ts;
 pos_v1 = zeros(N, 2); pos_v2 = zeros(N, 2);
 u_diff_v2_v1 = zeros(N, 1);
 v2_int_err_plain = zeros(N, 1);
+v2_all_nowrap = true;
+v2_max_premod_ratio = 0.0;
+v2_min_margin_bits = inf;
 
 for k = 0:(N - 1)
     pos_v1(k+1, :) = [x_v1(1), x_v1(3)];
@@ -78,11 +84,14 @@ for k = 0:(N - 1)
     m2_int = core2.decode_signed_mat(m2_fp);
     [m2_s1, m2_s2] = core2.share_mat(m2_fp);
     mat2 = core2.gen_material(nr, nx_ext, nm);
-    % Note: protocol2_truncate truncates rows nu+1..nu+nx (still nx = 4 rows!). Pass custom helper:
+    % Note: protocol2_truncate truncates rows nu+1..nu+nx (still nx = 4 rows!). Pass exact unreduced Wt_raw:
     aug_s1 = [Xp_s1; ap_s1]; aug_s2 = [Xp_s2; ap_s2];
     aug_int_pl = [Xp_int_pl; a_prev_int_v2];
-    o2 = step_hidden_L_2pc(core2, Mx2_s1, Mx2_s2, Mm2_s1, Mm2_s2, aug_s1, aug_s2, m2_s1, m2_s2, mat2, nu, nx);
-    [u2_pl, Xp_pl] = step_hidden_L_plain(Mx2_int, Mm2_int, aug_int_pl, m2_int, mat2, nu, nx, core2.scale_bi, core2.scale_half_bi);
+    [u2_pl, Xp_pl, Wt2_raw_int] = step_hidden_L_plain(Mx2_int, Mm2_int, aug_int_pl, m2_int, mat2, nu, nx, core2.scale_bi, core2.scale_half_bi);
+    o2 = step_hidden_L_2pc(core2, Mx2_s1, Mx2_s2, Mm2_s1, Mm2_s2, aug_s1, aug_s2, m2_s1, m2_s2, mat2, nu, nx, Wt2_raw_int);
+    v2_all_nowrap = v2_all_nowrap && o2.trunc_meta.no_wrap;
+    v2_max_premod_ratio = max(v2_max_premod_ratio, o2.trunc_meta.premod_ratio_to_phalf);
+    v2_min_margin_bits = min(v2_min_margin_bits, o2.trunc_meta.premod_margin_bits);
 
     % Check exact 0-LSB algebraic equivalence for Variant 2
     err_i = 0;
@@ -167,6 +176,9 @@ dr_on_both = (rep_v1.b_online_preshift_ms + 1.0) ./ Ts_scan;
 
 res10 = struct();
 res10.v2_max_int_err_plain = max(v2_int_err_plain);
+res10.v2_all_trunc_no_wrap = v2_all_nowrap;
+res10.v2_max_premod_ratio_to_phalf = v2_max_premod_ratio;
+res10.v2_min_premod_margin_bits = v2_min_margin_bits;
 res10.max_u_diff_v2_vs_v1_A = max(u_diff_v2_v1);
 res10.max_pos_diff_v2_vs_v1_mm = max(max(abs(pos_v2 - pos_v1)));
 res10.v1_prefix_bytes = rep_v1.bytes_prefix_dir;
@@ -180,7 +192,8 @@ res10.v1_pref_done_ms = rep_v1.h_nominal_ms + rep_v1.t_fb_stage_ms + rep_v1.t_pr
 res10.v2_pref_done_ms = v2_pref_done_ms;
 res10.v2_nominal_feasible = v2_nominal_feasible;
 
-fprintf('  Variant 2 (Hidden L, 6x8) F_{2^191-19} vs plaintext max int err = %g LSB\n', res10.v2_max_int_err_plain);
+fprintf('  Variant 2 (Hidden L, 6x8) F_{2^191-19} vs plaintext max int err = %g LSB (pre-mod no_wrap=%d, ratio=%.3f, margin=+%.2fb)\n', ...
+    res10.v2_max_int_err_plain, v2_all_nowrap, v2_max_premod_ratio, v2_min_margin_bits);
 fprintf('  Closed-loop agreement (V2 vs V1): max|du|=%.2e A, max|dx|=%.2e mm\n', ...
     res10.max_u_diff_v2_vs_v1_A, res10.max_pos_diff_v2_vs_v1_mm);
 fprintf('  Prefix bytes: %d B -> %d B (+%.1f%%) | Online latency: %.2f ms -> %.2f ms (0%% penalty!)\n', ...
@@ -283,16 +296,16 @@ st.save_figure(fig, fig_dir, 'fig10_exp10_hidden_L_tradeoff');
 close(fig);
 end
 
-function out = step_hidden_L_2pc(core, Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx_trunc)
+function out = step_hidden_L_2pc(core, Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx_trunc, Wt_raw_int)
 % Same Protocol 2 staged evaluation with augmented prefix dimension (nx_ext = 6) and unchanged truncation rows (nx_trunc = 4)
 mat_tr = mat;
 mat_tr.r1 = mat.r1(1:nx_trunc, 1); mat_tr.r2 = mat.r2(1:nx_trunc, 1);
 mat_tr.rp1 = mat.rp1(1:nx_trunc, 1); mat_tr.rp2 = mat.rp2(1:nx_trunc, 1);
 mat_tr.r_signed = mat.r_signed(1:nx_trunc, 1); mat_tr.rp_signed = mat.rp_signed(1:nx_trunc, 1);
-out = core.step_staged_2pc(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat_tr, nu, nx_trunc);
+out = core.step_staged_2pc(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat_tr, nu, nx_trunc, Wt_raw_int);
 end
 
-function [u_int, W_int] = step_hidden_L_plain(Mx_int, Mm_int, aug_int, m_int, mat, nu, nx_trunc, scale_bi, scale_half_bi)
+function [u_int, W_int, Wt_raw_int] = step_hidden_L_plain(Mx_int, Mm_int, aug_int, m_int, mat, nu, nx_trunc, scale_bi, scale_half_bi)
 import java.math.BigInteger;
 nr = nu + nx_trunc;
 yt = cell(nr, 1);
@@ -303,6 +316,7 @@ for i = 1:nr
     yt{i, 1} = acc;
 end
 u_int = yt(1:nu, 1);
+Wt_raw_int = yt(nu+1:nu+nx_trunc, 1);
 W_int = cell(nx_trunc, 1);
 for j = 1:nx_trunc
     val = yt{nu + j, 1}.add(mat.rp_signed{j, 1});

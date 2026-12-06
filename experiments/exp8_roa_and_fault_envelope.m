@@ -145,7 +145,7 @@ st.apply_axes(ax1, 'boxed');
 axis(ax1, 'equal'); xlim(ax1, [-2.58, 2.58]); ylim(ax1, [-2.58, 2.58]);
 xlabel(ax1, '初始 X 偏移 {\it x}_0 (mm)', 'FontSize', st.font_size_label);
 ylabel(ax1, '初始 Y 偏移 {\it y}_0 (mm)', 'FontSize', st.font_size_label);
-title(ax1, sprintf('(a) 5 s 二维吸引域 ROA 对比 (恢复域 %.2f 倍)', roa_recov_expansion_ratio), ...
+title(ax1, sprintf('(a) 零初速二维截面 (5 s 窗) 恢复率对比 (%.2f 倍)', roa_recov_expansion_ratio), ...
     'FontSize', st.font_size_title);
 lgd1 = legend(ax1, 'Location', 'southwest');
 st.style_legend(lgd1, 'framed');

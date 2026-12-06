@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-06T22:12:37",
+  "timestamp": "2026-12-06T22:27:33",
   "matlab_version": "24.2.0.2712019 (R2024b)",
   "overall_status": "PASS",
-  "total_checks": 45,
-  "passed_checks": 45,
+  "total_checks": 47,
+  "passed_checks": 47,
   "failed_checks": 0,
   "provenance_note": "Deterministic protocol bytes/ops/serial bounds follow exact paper formulas; compute timing extrapolations are parameterized model evaluations based on measured STM32F103C8T6 single-op primitives (NOT new board-level hardware measurements).",
   "checks": [
@@ -24,9 +24,9 @@
     {
       "id": "E1_trunc_no_wrap",
       "status": "PASS",
-      "value": 2.0002542490955193,
-      "criterion": "no_wrap & >0.5b",
-      "detail": "Pre-mod unreduced |Wt+R_c| <= 2^188.00 (margin +2.00 bit to (p-1)/2, 0 wraparound)"
+      "value": 0.24995594587105976,
+      "criterion": "no_wrap & <0.5",
+      "detail": "Pre-mod unreduced |Wt+R_c|/((p-1)/2) <= 0.250 (2^188.00, margin +2.00 bit, 0 wraparound)"
     },
     {
       "id": "E1_overflow_neg_test",
@@ -138,14 +138,14 @@
       "status": "PASS",
       "value": 1,
       "criterion": "100% (40/40)",
-      "detail": "40-run MC (noise+0.65ms skew+/-65us jitter): 100% survival & on-time, RMS=0.0066+/-0.0008 mm"
+      "detail": "40-run MC (noise+0.65ms skew+/-32.5us [65us p-p] jitter): 100% survival & on-time, RMS=0.0066+/-0.0008 mm"
     },
     {
       "id": "E3_phasic_jitter_isolation",
       "status": "PASS",
       "value": 0,
       "criterion": "< 1e-12 mm",
-      "detail": "Phasic latch isolates +/-65 us jitter completely (max trajectory diff = 0.00e+00 mm)"
+      "detail": "Phasic latch isolates +/-32.5 us (65 us p-p) jitter completely (max trajectory diff = 0.00e+00 mm)"
     },
     {
       "id": "E4_half_stable_nw6",
@@ -211,6 +211,13 @@
       "detail": "Two-Mass Servo F_{2^191-19} staged 2PC matches plaintext reference with 0 LSB error"
     },
     {
+      "id": "S0b_servo_trunc_no_wrap",
+      "status": "PASS",
+      "value": 0.49955045915137719,
+      "criterion": "no_wrap & <0.5",
+      "detail": "Two-Mass Servo pre-mod |Wt+R_c|/((p-1)/2) <= 0.500 (margin +1.00 bit, 0 wraparound)"
+    },
+    {
       "id": "S1_servo_prefix_share",
       "status": "PASS",
       "value": 87.66,
@@ -272,6 +279,13 @@
       "value": 0,
       "criterion": "0 LSB & <1e-4mm",
       "detail": "Hidden-L (6x8) matches plaintext 0 LSB & V1 trajectory within 2.96e-07 mm"
+    },
+    {
+      "id": "E10b_hidden_L_no_wrap",
+      "status": "PASS",
+      "value": 0.12437793527942917,
+      "criterion": "no_wrap & >0.5b",
+      "detail": "Hidden-L (6x8) pre-mod |Wt+R_c|/((p-1)/2) <= 0.124 (margin +3.01 bit, 0 wraparound)"
     },
     {
       "id": "E10_hidden_L_zero_online_pen",
@@ -412,9 +426,9 @@
       "late90_nw": 7,
       "late90_nw_exact": 6,
       "full_rho": 1.0157766779205601,
-      "nw_jump_delta_ratio": 0.815,
+      "nw_jump_delta_ratio": 0.812,
       "nw_jump_exact_delta_ratio": 0.94,
-      "unstab_delta_ratio": 0.945,
+      "unstab_delta_ratio": 0.946,
       "same_phase_table": [
         {
           "phase_ratio": 0.5,
@@ -559,6 +573,7 @@
       "ell29_p7_nowrap": true,
       "comm_prefix_increase_pct": 16.4778578784758,
       "arith_mul_increase_pct": 36.111111111111136,
+      "p1_arith_increase_pct": 32.919692598222809,
       "pure_online_lat_penalty_ms": 0.69835164930555571,
       "t_p1_total_nw6_ms": 3.0952072916666671,
       "t_p1_total_nw7_ms": 4.1141400173611116,
@@ -636,6 +651,9 @@
       "prefix_logic_fraction": 0.87662740235585868,
       "prefix_bytes_dir": 707,
       "max_2pc_int_err": 0,
+      "all_trunc_no_wrap": true,
+      "max_premod_ratio_to_phalf": 0.49955045915137719,
+      "min_premod_margin_bits": 1.0012976841554746,
       "rho_half": 0.98301256090158162,
       "rho_full": 1.1411098142942222,
       "half_unstable": false,
@@ -707,6 +725,9 @@
     },
     "exp10": {
       "v2_max_int_err_plain": 0,
+      "v2_all_trunc_no_wrap": true,
+      "v2_max_premod_ratio_to_phalf": 0.12437793527942917,
+      "v2_min_premod_margin_bits": 3.0071975216885107,
       "max_u_diff_v2_vs_v1_A": 1.0304050288567623E-6,
       "max_pos_diff_v2_vs_v1_mm": 2.9558321816558486E-7,
       "v1_prefix_bytes": 971,

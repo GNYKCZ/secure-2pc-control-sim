@@ -2,7 +2,7 @@ function res3 = exp3_feedback_and_mc(cfg, fig_dir)
 %EXP3_FEEDBACK_AND_MC Exp 3: Quantifying the decisive role of feedback
 %   correction L*(a_k - u_k) under large-offset saturation and single-axis
 %   actuator bias fault, plus 40-run Monte Carlo under combined non-idealities
-%   (sensor noise + Y-channel sampling skew + +/-65 us compute jitter).
+%   (sensor noise + Y-channel sampling skew + +/-32.5 us / 65 us p-p compute jitter).
 
 fprintf('\n=== [Exp 3] Feedback Correction ON/OFF & Non-Idealities Monte Carlo ===\n');
 p = cfg.plant; t = cfg.timing; hw = cfg.hw; sc = cfg.scenario;
@@ -32,7 +32,7 @@ flt_onset_s = sc.fault_k_start * t.Ts;
 flt_crash_after_onset_ms = (r_flt_off.t_crash_s - flt_onset_s) * 1e3;
 
 %% Part C: 40-Run Monte Carlo under Combined Non-Idealities
-% Sensor noise (5 um) + Y-channel sampling skew (0.65 ms) + +/-65 us compute jitter
+% Sensor noise (5 um) + Y-channel sampling skew (0.65 ms) + +/-32.5 us (65 us p-p) compute jitter
 n_mc = sc.mc_runs;
 T_mc = 2.4;
 mc_survived = false(n_mc, 1);
@@ -167,7 +167,7 @@ st.apply_axes(ax3, 'open');
 xlim(ax3, [0, 2.0]); ylim(ax3, [-0.65, 0.62]);
 xlabel(ax3, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax3, '转子位移 (mm)', 'FontSize', st.font_size_label);
-title(ax3, sprintf('(c) 噪声+0.65 ms 偏斜+\\pm65 \\mus 抖动 %d 轮蒙特卡洛', n_mc), 'FontSize', st.font_size_title);
+title(ax3, sprintf('(c) 噪声+0.65 ms 偏斜+\\pm32.5 \\mus 抖动 %d 轮蒙特卡洛', n_mc), 'FontSize', st.font_size_title);
 st.style_legend(legend(ax3, 'Location', 'northeast', 'NumColumns', 2), 'clean');
 
 % Panel (d): Monte Carlo Latency Margin & Tail RMS Distribution

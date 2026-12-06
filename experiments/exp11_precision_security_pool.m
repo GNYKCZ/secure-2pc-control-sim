@@ -183,8 +183,8 @@ cols_k   = {st.c_purple, st.c_red, st.c_green, st.c_blue};
 lbls_k   = {
     sprintf('{\\it K}_j = 1 (< 3): 溢出中止\\rightarrow%.2f s 撞壁', pool_tcrash_s(1)), ...
     sprintf('{\\it K}_j = 2 (< 3): 溢出中止\\rightarrow%.2f s 撞壁', pool_tcrash_s(2)), ...
-    '{\it K}_j = 3 (紧致下界): 稳定收敛', ...
-    '{\it K}_j = 4 (本文四槽): 含 1 槽裕度'
+    '{\it K}_j = 3 (周期门槛): 稳定收敛', ...
+    '{\it K}_j = 4 (四槽原型): 含逐事件裕度'
 };
 for idx_k = 1:4
     rr = pool_runs{idx_k};
@@ -197,7 +197,7 @@ st.apply_axes(ax3, 'open');
 xlim(ax3, [0, 1.0]); ylim(ax3, [0, 2.85]);
 xlabel(ax3, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax3, '最大轴向偏移 max(|{\it x}|, |{\it y}|) (mm)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 式 (9) 最小库存下界紧致性压测 ({\it K}_j = 1–4)', 'FontSize', st.font_size_title);
+title(ax3, '(c) Stateflow 周期检查点材料池容量压测 ({\it K}_j = 1–4)', 'FontSize', st.font_size_title);
 lgd3 = legend(ax3, 'Location', 'east');
 st.style_legend(lgd3, 'clean');
 
@@ -219,13 +219,15 @@ for idx_k = 1:4
     end
 end
 xline(ax4, 2.5, '--', 'Color', st.c_red, 'LineWidth', st.lw_ref + 0.15);
-text(ax4, 2.38, 69, '紧致下界', 'HorizontalAlignment', 'right', ...
+text(ax4, 2.40, 74, 'Stateflow', 'HorizontalAlignment', 'right', ...
     'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_red);
-text(ax4, 2.38, 59, '{\it K}_{prot}^{min} = 3', 'HorizontalAlignment', 'right', ...
+text(ax4, 2.40, 63, '周期检查点门槛', 'HorizontalAlignment', 'right', ...
+    'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_red);
+text(ax4, 2.40, 51, '{\it K}_{prot}^{min} = 3', 'HorizontalAlignment', 'right', ...
     'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_red);
 st.apply_axes(ax4, 'open');
 xticks(ax4, K_vec);
-xticklabels(ax4, {'{\it K}_j=1', '{\it K}_j=2', '{\it K}_j=3 (紧界)', '{\it K}_j=4 (原型)'});
+xticklabels(ax4, {'{\it K}_j=1', '{\it K}_j=2', '{\it K}_j=3\newline(门槛)', '{\it K}_j=4\newline(原型)'});
 xtickangle(ax4, 0);
 ylim(ax4, [0, 128]);
 ylabel(ax4, '闭环按期交付率 (%)', 'FontSize', st.font_size_label);

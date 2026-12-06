@@ -52,11 +52,11 @@ lines2 = {
     '    \midrule'
     sprintf('    大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 结果 & $%.1f\\,\\mathrm{ms}$ 撞壁 & 平稳收敛（RMS $%.4f\\,\\mathrm{mm}$） \\\\', r3.sat_off_t_crash_ms, r3.sat_on_final_rms_mm)
     sprintf('    X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 故障结果 & 故障后 $%.1f\\,\\mathrm{ms}$ 跨轴撞壁 & 双轴恢复（RMS $%.4f\\,\\mathrm{mm}$） \\\\', r3.flt_off_t_crash_after_onset_ms, r3.flt_on_final_rms_mm)
-    sprintf('    5.0\\,s 二维 ROA 未撞壁覆盖率（$[-2.4,2.4]^2\\,\\mathrm{mm}$） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_off_pct, r8.roa_on_pct, r8.roa_expansion_ratio)
-    sprintf('    5.0\\,s 平衡邻域恢复覆盖率（末段 1\\,s 稳态保持） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio)
+    sprintf('    5.0\\,s 零初速二维截面未撞壁覆盖率（$[-2.4,2.4]^2\\,\\mathrm{mm}$） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_off_pct, r8.roa_on_pct, r8.roa_expansion_ratio)
+    sprintf('    5.0\\,s 零初速二维截面平衡邻域恢复覆盖率 & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio)
     sprintf('    二维 X 轴故障容忍域覆盖率（0.5--3.5\\,A $\\times$ 1--10 拍） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.fault_off_pct, r8.fault_on_pct, r8.fault_expansion_ratio)
-    sprintf('    40 轮蒙特卡洛（噪声+0.65\\,ms偏斜+$\\pm65\\,\\mu\\mathrm{s}$抖动） & --- & $100\\%%$ 存活/按期，RMS $%.4f\\pm%.4f\\,\\mathrm{mm}$ \\\\', r3.mc_tail_rms_mean_mm, r3.mc_tail_rms_std_mm)
-    sprintf('    定相锁存对 $\\pm65\\,\\mu\\mathrm{s}$ 计算抖动的轨迹隔离残差 & --- & $%.2e\\,\\mathrm{mm}$ \\\\', r3.jitter_isolation_max_diff_mm)
+    sprintf('    40 轮蒙特卡洛（噪声+0.65\\,ms偏斜+$\\pm32.5\\,\\mu\\mathrm{s}$抖动） & --- & $100\\%%$ 存活/按期，RMS $%.4f\\pm%.4f\\,\\mathrm{mm}$ \\\\', r3.mc_tail_rms_mean_mm, r3.mc_tail_rms_std_mm)
+    sprintf('    定相锁存对 $\\pm32.5\\,\\mu\\mathrm{s}$（峰峰值 $65\\,\\mu\\mathrm{s}$）抖动隔离残差 & --- & $%.2e\\,\\mathrm{mm}$ \\\\', r3.jitter_isolation_max_diff_mm)
     '    \bottomrule'
     '  \end{tabular}'
     '  \par\vspace{2pt}\footnotesize{平衡邻域恢复判据：5.0\,s 内不触碰保护轴承，且在 $t\in[4.0,5.0]\,\mathrm{s}$ 持续满足 $\max(|x|,|y|)\le0.05\,\mathrm{mm}$ 与 $\max(|\dot x|,|\dot y|)\le0.50\,\mathrm{mm/s}$。}'
@@ -93,8 +93,8 @@ end
 lines3 = [lines3; {
     '    \bottomrule'
     '  \end{tabular}'
-    sprintf('  \\par\\vspace{2pt}\\footnotesize{$^*$固定 $D_u=11\\,\\mathrm{ms}$ 下纯字数 $6\\to 7$ 使在线验收延迟增加 $+%.2f\\,\\mathrm{ms}$（前缀字节 $+%.1f\\%%$，$O(n_w^2)$ 域乘 $+%.1f\\%%$）；$\\Delta/T_s=%.3f$ 由保守整数判据先行触发换档，精确式(4)于 $\\Delta/T_s=%.3f$（$\\ell_v=29$）处真实击穿 6 字模数。耗时为基于 STM32F103 单算子基元的参数化模型评估。}', ...
-        r4.pure_online_lat_penalty_ms, r4.comm_prefix_increase_pct, r4.arith_mul_increase_pct, r4.nw_jump_delta_ratio, r4.nw_jump_exact_delta_ratio)
+    sprintf('  \\par\\vspace{2pt}\\footnotesize{$^*$固定 $D_u=11\\,\\mathrm{ms}$ 下纯字数 $6\\to 7$ 使在线验收延迟增加 $+%.2f\\,\\mathrm{ms}$（前缀字节 $+%.1f\\%%$，$O(n_w^2)$ 域乘 $+%.1f\\%%$，P1 参数化算术 $+%.1f\\%%$）；$\\Delta/T_s=%.3f$ 由保守整数判据先行触发换档，精确式(3.6)于 $\\Delta/T_s=%.3f$（$\\ell_v=29$）处真实击穿 6 字模数。耗时为基于 STM32F103 单算子基元的参数化模型评估。}', ...
+        r4.pure_online_lat_penalty_ms, r4.comm_prefix_increase_pct, r4.arith_mul_increase_pct, r4.p1_arith_increase_pct, r4.nw_jump_delta_ratio, r4.nw_jump_exact_delta_ratio)
     '\end{table*}'
 }];
 write_tex(f3, lines3); tbl_files{end+1} = f3;
@@ -184,10 +184,10 @@ cap_lines = {
     sprintf('%% fig2_exp2_closedloop_ablation.pdf: 四类执行配置下非线性 2-DOF 主动磁轴承 Simulink/Stateflow 闭环联合对照（$T_s=24\\,\\mathrm{ms}, D_u=11\\,\\mathrm{ms}$）。（a）最大轴向偏移与 2.5 mm 保护轴承撞壁对比（同步等待与前缀后置均于 %.3f s 撞壁，整拍延迟极限环恶化 %.1f 倍）；（b）X-Y 陀螺耦合轴心轨迹；（c）逐周期命令验收延迟（基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测）；（d）四槽一次性材料池逐事件可用库存（$K_j^{\\min}=[3,1,2]\\le 4$）。', r2.post_t_crash_s, r2.rms_ratio_full_vs_prop)
     ''
     '% Fig 3: Exp 3'
-    sprintf('%% fig3_exp3_feedback_and_mc.pdf: 反馈校正 $L(a_k-u_k)$ 抗饱和/故障关键作用与非理想因素蒙特卡洛稳健性。（a）大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 开/关对比（关闭反馈 %.1f ms 撞壁）；（b）X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 偏置故障下对跨轴崩溃的阻断作用（关闭反馈故障后 %.1f ms 撞壁）；（c）叠加噪声、0.65 ms 通道偏斜与 $\\pm 65\\,\\mu\\mathrm{s}$ 抖动的 40 轮蒙特卡洛包络（100\\%% 收敛）；（d）40 轮稳态 RMS 与最大验收延迟分布（定相锁存抖动隔离残差 0 mm）。', r3.sat_off_t_crash_ms, r3.flt_off_t_crash_after_onset_ms)
+    sprintf('%% fig3_exp3_feedback_and_mc.pdf: 反馈校正 $L(a_k-u_k)$ 抗饱和/故障关键作用与非理想因素蒙特卡洛稳健性。（a）大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 开/关对比（关闭反馈 %.1f ms 撞壁）；（b）X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 偏置故障下对跨轴崩溃的阻断作用（关闭反馈故障后 %.1f ms 撞壁）；（c）叠加噪声、0.65 ms 通道偏斜与 $\\pm 32.5\\,\\mu\\mathrm{s}$（峰峰值 65 $\\mu\\mathrm{s}$）抖动的 40 轮蒙特卡洛包络（100\\%% 收敛）；（d）40 轮稳态 RMS 与最大验收延迟分布（定相锁存抖动隔离残差 0 mm）。', r3.sat_off_t_crash_ms, r3.flt_off_t_crash_after_onset_ms)
     ''
     '% Fig 4: Exp 4'
-    sprintf('%% fig4_exp4_phase_bitwidth_coupling.pdf: 施加相位 $\\Delta/T_s$ 向素域位宽反向耦合及同相位 6 字/7 字控制变量对照（Q25，$\\kappa=128$）。（a）闭环谱半径；（b）$\\ell_1$ 扰动放大增益与全运行期操作数包络；（c）精确式(4)与保守整数判据对比（$\\Delta/T_s=%.2f$ 由保守规则先行触发 6$\\to$7 换档，精确式于 $\\Delta/T_s=%.2f$ 真实击穿 6 字）；（d）在 $\\Delta/T_s\\in\\{0.50,0.80,0.82,0.90\\}$ 下同相位 6 字与 7 字的在线验收余量差（纯位宽惩罚 $+%.2f\\,\\mathrm{ms}$，基于 STM32F103 基元参数化评估）及 6 字真实取模前位宽余量（均 0 回绕）。', r4.nw_jump_delta_ratio, r4.nw_jump_exact_delta_ratio, r4.pure_online_lat_penalty_ms)
+    sprintf('%% fig4_exp4_phase_bitwidth_coupling.pdf: 施加相位 $\\Delta/T_s$ 向素域位宽反向耦合及同相位 6 字/7 字控制变量对照（Q25，$\\kappa=128$）。（a）闭环谱半径；（b）$\\ell_1$ 扰动放大增益与全运行期操作数包络；（c）精确式(3.6)（连续与整数 $\\ell_v$ 界）与保守式(3.7)对比（$\\Delta/T_s=%.3f$ 由保守规则先行触发 6$\\to$7 换档，精确式于 $\\Delta/T_s=%.3f$ 真实击穿 6 字）；（d）在 $\\Delta/T_s\\in\\{0.50,0.80,0.82,0.90\\}$ 下同相位 6 字与 7 字的在线验收余量差（纯位宽惩罚 $+%.2f\\,\\mathrm{ms}$，$O(n_w^2)$ 字乘 $+%.1f\\%%$，P1 参数化算术 $+%.1f\\%%$）及 6 字真实取模前位宽余量（均 0 回绕）。', r4.nw_jump_delta_ratio, r4.nw_jump_exact_delta_ratio, r4.pure_online_lat_penalty_ms, r4.arith_mul_increase_pct, r4.p1_arith_increase_pct)
     ''
     '% Fig 5: Exp 5'
     sprintf('%% fig5_exp5_feasibility_atlas.pdf: 跨层实时—控制联合可行域与跨端侧平台参数化评估图谱（计算耗时均基于 STM32F103 实测单算子基元外推，非新平台板级实测）。（a）2-DOF AMB 在 $(T_s,\\Delta/T_s)$ 平面上的三边界闭合联合可行域；（b）跨控制器维度与三档端侧资源等级的半周期最小可行采样周期对比（AMB 在 T1 级由后置 %.2f ms 降至前移 %.2f ms）。', r5.amb_nw6_Ts_min_post_T1_ms, r5.amb_nw6_Ts_min_T1_ms)
@@ -198,8 +198,8 @@ cap_lines = {
     '% Fig 7: Exp 7 (Independent DES Prop 1 Sweep)'
     sprintf('%% fig7_exp7_feedback_prop1_sweep.pdf: 独立 9 资源离散事件调度器（4 MCU + 5 串行信道非抢占仲裁，不含命题 1 闭式公式）对命题 1 两段折线的非循环加密验证（任务时长基于 STM32F103 单算子基元参数化评估）。（a）加密扫描平台值 %.4f ms、涌现拐点 %.2f ms（命题 1 预测 %.2f ms，阻塞任务由 UART 测传切至前缀确认）与单位斜率爬坡（斜率 %.4f，确定性偏差 %.4f ms）；（b）按期率断崖与交付余量（首超期 %.2f ms）；（c）由 DES 时序驱动的非线性撞壁阶跃；（d）三类典型推迟工况时域对比。', r7.des_plateau_ms, r7.des_knee_delta_ms, r7.delta_knee_ms, r7.ramp_slope, r7.max_det_pred_err_ms, r7.des_first_breach_det_ms)
     ''
-    '% Fig 8: Exp 8 (5.0 s Long-Horizon 2D ROA Recovery & Fault Envelope)'
-    sprintf('%% fig8_exp8_roa_and_fault_envelope.pdf: 反馈校正 $L(a_k-u_k)$ 对 5.0 s 长时域二维饱和吸引域与单轴故障容忍包络的全局扩张作用。（a）$[-2.4,2.4]^2\\,\\mathrm{mm}$ 二维 ROA 对比（5 s 未撞壁由 %.1f\\%% 扩至 %.1f\\%%，5 s 平衡邻域持续恢复由 %.1f\\%% 扩至 %.1f\\%%，扩大 %.2f 倍）；（b）关闭反馈校正撞壁时间热图；（c）X 轴故障幅值与持续拍数容忍相图（覆盖率由 %.1f\\%% 升至 %.1f\\%%）；（d）关闭反馈下 X 故障向 Y 轴陀螺耦合传播热图。', r8.roa_off_pct, r8.roa_on_pct, r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio, r8.fault_off_pct, r8.fault_on_pct)
+    '% Fig 8: Exp 8 (5.0 s Long-Horizon Zero-Initial-Velocity 2D Slice Recovery & Fault Envelope)'
+    sprintf('%% fig8_exp8_roa_and_fault_envelope.pdf: 反馈校正 $L(a_k-u_k)$ 对 5.0 s 零初速二维截面恢复覆盖率与单轴故障容忍包络的扩张作用。（a）$[-2.4,2.4]^2\\,\\mathrm{mm}$ 零初速二维截面对比（5 s 未撞壁由 %.1f\\%% 扩至 %.1f\\%%，5 s 平衡邻域持续恢复由 %.1f\\%% 扩至 %.1f\\%%，扩大 %.2f 倍）；（b）关闭反馈校正撞壁时间热图；（c）X 轴故障幅值与持续拍数容忍相图（覆盖率由 %.1f\\%% 升至 %.1f\\%%）；（d）关闭反馈下 X 故障向 Y 轴陀螺耦合传播热图。', r8.roa_off_pct, r8.roa_on_pct, r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio, r8.fault_off_pct, r8.fault_on_pct)
     ''
     '% Fig 9: Exp 9 (6-Level Ablation & Gantt)'
     sprintf('%% fig9_exp9_full_ablation_gantt.pdf: 六级跨层单点消融阶梯与三节点四板跨周期流水甘特图（计算耗时基于 STM32F103 实测单算子基元参数化评估）。（a）本文前缀前移+半周期定相两周期微秒级调度时序与前缀后置超期对照；（b）六级配置验收延迟对数对比；（c）施加 $\\pm 1.2\\,\\mathrm{ms}$ 压力抖动下无定相锁存（峰值偏差 %.1f um）与启用定相锁存（0 um）的隔离对照。', r9.cfgD_nolatch_jitter_dev_mm*1e3)
@@ -208,7 +208,7 @@ cap_lines = {
     sprintf('%% fig10_exp10_hidden_L_tradeoff.pdf: 客户端持 $L$（6x6）与回执吸收型全隐藏 $L$（6x8）变体的隐私—实时代价权衡。（a）$\\mathbb{F}_{2^{191}-19}$ 双变体故障闭环轨迹重合；（b）双变体请求偏差与 0 LSB 验证；（c）隐藏 $L$ 的额外通信/计算代价完全隔离在采样前前缀（前缀字节 +%.1f\\%%，在线延迟 +0.0\\%%，耗时基于 STM32F103 基元参数化评估）；（d）跨周期反馈上界偏移与工作点可行性。', r10.prefix_bytes_increase_pct)
     ''
     '% Fig 11: Exp 11 (Precision x Security Pareto & Pool Tightness)'
-    sprintf('%% fig11_exp11_precision_security_pool.pdf: 定点精度—统计安全参数帕累托权衡与一次性材料池最小容量下界紧致性压测。（a）$\\kappa=128$ 下量化误差与机器字数曲线（Q25 处 6 字帕累托拐点，较 Q16 精度提升 %.0f 倍）；（b）$(\\ell_f,\\kappa)$ 字数与实时交付余量矩阵（基于 STM32F103 基元参数化评估）；（c）$K_j=1..4$ 缓冲容量 Simulink 压测轨迹；（d）紧致下界 $K_{\\mathrm{prot}}^{\\min}=3$ 对应的按期率阶跃门槛。', r11.q25_vs_q16_accuracy_gain)
+    sprintf('%% fig11_exp11_precision_security_pool.pdf: 定点精度—统计安全参数帕累托权衡与 Stateflow 周期检查点粒度材料池容量压测。（a）$\\kappa=128$ 下量化误差与机器字数曲线（Q25 处 6 字帕累托拐点，较 Q16 精度提升 %.0f 倍）；（b）$(\\ell_f,\\kappa)$ 字数与实时交付余量矩阵（基于 STM32F103 基元参数化评估）；（c）$K_j=1..4$ 缓冲容量 Simulink 压测轨迹；（d）Stateflow 周期检查点门槛 $K_{\\mathrm{prot}}^{\\min}=3$ 对应的按期率阶跃门槛（与第四章逐事件峰值 4 槽呼应）。', r11.q25_vs_q16_accuracy_gain)
     ''
     '% Fig 12: Exp 12 (Perturbation & Skew Robustness)'
     sprintf('%% fig12_exp12_robustness_sensitivity.pdf: 固定标称控制器在对象参数摄动与通道采样偏斜下的鲁棒性评估。（a）半周期定相在 $(\\Omega_g,\\delta k_x)$ 摄动盒中的谱半径与稳定边界（稳定域 %.1f\\%%）；（b）迟滞 18 ms（%.1f\\%%）与整拍 24 ms（%.1f\\%%）稳定域收缩对比；（c）$\\delta k_x=+10\\%%$ 时不同施加相位的转速鲁棒边界；（d）通道 Y 采样偏斜 0--3 ms 的 Simulink 闭环尾段 RMS 对照（半周期恒定 <= %.4f mm，整拍于 >= 2 ms 撞壁）。', r12.stab_area_half_pct, r12.stab_area_late_pct, r12.stab_area_full_pct, r12.skew_half_max_rms_mm)

@@ -18,21 +18,29 @@ p = cfg.plant; t = cfg.timing; c = cfg.ctrl; fp = cfg.fp; hw = cfg.hw; sc = cfg.
 
 rep = protocol_analytics(p.nx, p.nm, p.nu, fp.nw_nominal, hw, t.Ts, t.Delta, t.Du);
 
-%% 1. Quick True F_{2^191-19} Staged 2PC 0-LSB Equivalence Check (40 cycles)
-core = secure_2pc_core(fp.b_nominal, fp.c_nominal, fp.lf, fp.kappa, 202606);
+%% 1. Quick True F_{2^191-19} Staged 2PC 0-LSB Equivalence & Pre-Mod No-Wrap Check (40 cycles)
+By_bits_servo = fp.ell_c + 27 + ceil(log2(p.nd));
+core = secure_2pc_core(fp.b_nominal, fp.c_nominal, fp.lf, fp.kappa, 202606, By_bits_servo);
 Mx_fp = core.encode_double_mat(c.Mx); Mm_fp = core.encode_double_mat(c.Mm);
 Mx_int = core.decode_signed_mat(Mx_fp); Mm_int = core.decode_signed_mat(Mm_fp);
 [Mx1, Mx2] = core.share_mat(Mx_fp); [Mm1, Mm2] = core.share_mat(Mm_fp);
 X_int_pl = core.decode_signed_mat(core.encode_double_mat(sc.x0_nominal));
 [X1, X2] = core.share_mat(core.encode_int_mat(X_int_pl));
 max_2pc_int_err = 0;
+all_servo_nowrap = true;
+max_servo_premod_ratio = 0.0;
+min_servo_margin_bits = inf;
 for k = 1:40
     mat_k = core.gen_material(p.nr, p.nx, p.nm);
     m_fp = core.encode_double_mat(0.5 * cos(0.2 * k));
     m_int = core.decode_signed_mat(m_fp);
     [m1, m2] = core.share_mat(m_fp);
-    out_st = core.step_staged_2pc(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat_k, p.nu, p.nx);
+    [~, Wt_raw_int] = core.compute_raw_inner_prod(Mx_int, Mm_int, X_int_pl, m_int, p.nu, p.nx);
+    out_st = core.step_staged_2pc(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat_k, p.nu, p.nx, Wt_raw_int);
     [u_pl, W_pl] = core.step_plaintext_ref(Mx_int, Mm_int, X_int_pl, m_int, mat_k, p.nu, p.nx);
+    all_servo_nowrap = all_servo_nowrap && out_st.trunc_meta.no_wrap;
+    max_servo_premod_ratio = max(max_servo_premod_ratio, out_st.trunc_meta.premod_ratio_to_phalf);
+    min_servo_margin_bits = min(min_servo_margin_bits, out_st.trunc_meta.premod_margin_bits);
     max_2pc_int_err = max(max_2pc_int_err, double(out_st.u_int{1,1}.subtract(u_pl{1,1}).abs().doubleValue()));
     for j = 1:p.nx
         max_2pc_int_err = max(max_2pc_int_err, double(out_st.W_int{j,1}.subtract(W_pl{j,1}).abs().doubleValue()));
@@ -79,6 +87,9 @@ res_s.omega_r_rad_s = p.omega_r;
 res_s.prefix_logic_fraction = rep.prefix_logic_fraction;
 res_s.prefix_bytes_dir = rep.bytes_prefix_dir;
 res_s.max_2pc_int_err = max_2pc_int_err;
+res_s.all_trunc_no_wrap = all_servo_nowrap;
+res_s.max_premod_ratio_to_phalf = max_servo_premod_ratio;
+res_s.min_premod_margin_bits = min_servo_margin_bits;
 res_s.rho_half = rho_half;
 res_s.rho_full = rho_full;
 res_s.half_unstable = (rho_half >= 1.0);
@@ -94,7 +105,8 @@ res_s.prop_max_lat_ms = r_prop.max_lat_ms;
 
 fprintf('  Torsional resonance omega_r = %.2f rad/s | Prefix logical share = %.2f%% (%d B/dir)\n', ...
     p.omega_r, 100*rep.prefix_logic_fraction, rep.bytes_prefix_dir);
-fprintf('  True F_{2^191-19} 2PC vs plaintext max int err = %g LSB\n', max_2pc_int_err);
+fprintf('  True F_{2^191-19} 2PC vs plaintext max int err = %g LSB (pre-mod no_wrap=%d, max_ratio=%.3f, margin=+%.2fb)\n', ...
+    max_2pc_int_err, all_servo_nowrap, max_servo_premod_ratio, min_servo_margin_bits);
 fprintf('  Spectral radius: rho(10ms)=%.4f (<1) vs rho(20ms)=%.4f (>1)\n', rho_half, rho_full);
 fprintf('  Simulink Post-Sample: ontime=%.1f%%, aborted=%d, load tailRMS=%.4f rad (stalled)\n', ...
     100*r_post.ontime_rate, r_post.has_aborted, r_post.tail_rms_rad);
