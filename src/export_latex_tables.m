@@ -24,7 +24,7 @@ lines1 = {
     '    执行配置 & 验收延迟 (ms) & 按期率 & 稳态 RMS (mm) & 闭环结果 \\'
     '    \midrule'
     sprintf('    Config A：长除法基线 + 同步等待 & %.1f & $0\\%%$ & --- & 超期中止撞壁 ($%.3f\\,\\mathrm{s}$) \\\\', r9.cfgA_longdiv_total_ms, r2.sync_t_crash_s)
-    sprintf('    Config B：仅块内算术优化 + 前缀后置 & %.2f & $0\\%%$ & --- & 违背式(7)中止撞壁 ($%.3f\\,\\mathrm{s}$) \\\\', r9.cfgB_post_total_ms, r2.post_t_crash_s)
+    sprintf('    Config B：仅块内算术优化 + 前缀后置 & %.2f & $0\\%%$ & --- & 违背式(3.16)中止撞壁 ($%.3f\\,\\mathrm{s}$) \\\\', r9.cfgB_post_total_ms, r2.post_t_crash_s)
     sprintf('    Config C：算术 + 前移 + 整拍延迟 & %.2f & $100\\%%$ & %.4f & 剧烈极限环 ($%.1f\\times$ 恶化) \\\\', r2.prop_max_lat_ms, r2.full_tail_rms_mm, r2.rms_ratio_full_vs_prop)
     sprintf('    Config D：算术 + 前移 + 无定相锁存 & $8.1\\pm1.2$ & $100\\%%$ & 抖动偏移 $%.1f\\,\\mu\\mathrm{m}$ & 施加相位受总线/算术抖动污染 \\\\', r9.cfgD_nolatch_jitter_dev_mm*1e3)
     sprintf('    Config E：协同前移定相但关反馈校正 & %.2f & $100\\%%$ & %.4f & 饱和 $%.1f\\,\\mathrm{ms}$ / 故障 $%.1f\\,\\mathrm{ms}$ 撞壁 \\\\', r2.prop_max_lat_ms, r2.prop_tail_rms_mm, r3.sat_off_t_crash_ms, r3.flt_off_t_crash_after_onset_ms)
@@ -77,7 +77,7 @@ lines3 = {
     '  \label{tab:sim-phase-bitwidth}'
     '  \begin{tabular}{@{}cccccccc@{}}'
     '    \toprule'
-    '    $\Delta/T_s$ & $\ell_v$ & 精确式(4) / 保守判据 & 6 字精确/保守 & 6 字取模前峰值（余量） & 7 字取模前峰值（余量） & 在线余量$^*$ 6w$\to$7w (ms) & 模回绕 (6w/7w) \\'
+    '    $\Delta/T_s$ & $\ell_v$ & 精确式(3.6) / 保守判据 & 6 字精确/保守 & 6 字取模前峰值（余量） & 7 字取模前峰值（余量） & 在线余量$^*$ 6w$\to$7w (ms) & 模回绕 (6w/7w) \\'
     '    \midrule'
 };
 for i_s = 1:numel(sp)
@@ -113,7 +113,7 @@ lines4 = {
     '    \toprule'
     '    协议实现变体 & 主矩阵维度 & 2PC 等价误差 & 前缀单向 (B) & 在线延迟$^*$ (ms) & 前缀就绪$^*$ (ms) \\'
     '    \midrule'
-    sprintf('    变体1：客户端持 $L$（式 2） & $6\\times 6$ & 0 LSB & %d & %.2f & %.2f ($\\le 24$) \\\\', r10.v1_prefix_bytes, r10.v1_b_online_ms, r10.v1_pref_done_ms)
+    sprintf('    变体1：客户端持 $L$（式 3.1） & $6\\times 6$ & 0 LSB & %d & %.2f & %.2f ($\\le 24$) \\\\', r10.v1_prefix_bytes, r10.v1_b_online_ms, r10.v1_pref_done_ms)
     sprintf('    变体2：回执吸收全隐藏 $L$ & $6\\times 8$ & %g LSB & %d ($+%.1f\\%%$) & %.2f ($+0.0\\%%$) & %.2f ($\\le 24$) \\\\', r10.v2_max_int_err_plain, r10.v2_prefix_bytes, r10.prefix_bytes_increase_pct, r10.v2_b_online_ms, r10.v2_pref_done_ms)
     '    \bottomrule'
     '  \end{tabular}'
@@ -153,11 +153,11 @@ lines6 = {
     '\begin{table*}[!htbp]'
     '  \centering'
     '  \small'
-    sprintf('  \\caption{独立多资源离散事件调度仿真对命题 1 解析界的非循环校验汇总（2-DOF AMB，$N=%d$ 扫描点）$^*$}', r7.n_sweep_pts)
+    sprintf('  \\caption{独立多资源离散事件调度仿真对命题 3.1 解析界的非循环校验汇总（2-DOF AMB，$N=%d$ 扫描点）$^*$}', r7.n_sweep_pts)
     '  \label{tab:sim-des-prop1}'
     '  \begin{tabular}{@{}lccc@{}}'
     '    \toprule'
-    '    校验指标 & 命题 1 解析预测 & 独立事件调度 DES & 偏差 / 阻塞任务归因 \\'
+    '    校验指标 & 命题 3.1 解析预测 & 独立事件调度 DES & 偏差 / 阻塞任务归因 \\'
     '    \midrule'
     sprintf('    在线主导平台值 $b_i$ (ms) & %.4f & %.4f（极差 %.4f） & 阻塞: \\texttt{%s} \\\\', r7.b_online_ms, r7.des_plateau_ms, r7.plateau_span_ms, strrep(r7.plateau_blocking_task, '_', '\_'))
     sprintf('    两段折线拐点 $\\delta^*$ (ms) & %.2f & %.2f（加密步长 0.05） & 瞬态切换: \\texttt{%s} \\\\', r7.delta_knee_ms, r7.des_knee_delta_ms, strrep(r7.knee_blocking_task, '_', '\_'))
@@ -165,7 +165,7 @@ lines6 = {
     sprintf('    首次超期推迟 $\\delta_{\\max}$ (ms) & %.2f & %.2f（含抖动撞壁 %.2f） & 阻塞: \\texttt{%s} \\\\', r7.delta_max_ms, r7.des_first_breach_det_ms, r7.breach_first_delta_ms, strrep(r7.breach_blocking_task, '_', '\_'))
     '    \bottomrule'
     '  \end{tabular}'
-    '  \par\vspace{2pt}\footnotesize{$^*$独立事件调度器显式模拟 4 个 MCU 与 5 条串行信道非抢占仲裁（不含命题 1 闭式公式）；任务时长基于 STM32F103C8T6 实测单算子基元参数化评估。}'
+    '  \par\vspace{2pt}\footnotesize{$^*$独立事件调度器显式模拟 4 个 MCU 与 5 条串行信道非抢占仲裁（不含命题 3.1 闭式公式）；任务时长基于 STM32F103C8T6 实测单算子基元参数化评估。}'
     '\end{table*}'
 };
 write_tex(f6, lines6); tbl_files{end+1} = f6;
@@ -181,7 +181,7 @@ cap_lines = {
     sprintf('%% fig1_exp1_protocol_equivalence.pdf: 非线性 2-DOF 主动磁轴承在 $\\mathbb{F}_{2^{191}-19}$（Q25）下的分阶段两方秘密共享协议等价性核验。（a）含 X 轴偏置扰动窗的闭环位移轨迹重合；（b）分阶段与未切分/明文参考的严格 0 LSB 等价性及协议 2 单步截断界（最大 %.4f LSB $<1$ LSB，取模前真实整数和余量 $+%.2f$ bit 且通过正/负边界故意越界负测试）；（c）相对双精度浮点的量化误差；（d）6x6 主矩阵确定性协议载荷与域乘分解（状态前缀占对等逻辑流量 %.2f\\%%）。', r1.max_trunc_err_lsb, r1.min_premod_margin_bits, 100*r1.prefix_logic_fraction)
     ''
     '% Fig 2: Exp 2'
-    sprintf('%% fig2_exp2_closedloop_ablation.pdf: 四类执行配置下非线性 2-DOF 主动磁轴承 Simulink/Stateflow 闭环联合对照（$T_s=24\\,\\mathrm{ms}, D_u=11\\,\\mathrm{ms}$）。（a）最大轴向偏移与 2.5 mm 保护轴承撞壁对比（同步等待与前缀后置均于 %.3f s 撞壁，整拍延迟极限环恶化 %.1f 倍）；（b）X-Y 陀螺耦合轴心轨迹；（c）逐周期命令验收延迟（基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测）；（d）四槽一次性材料池逐事件可用库存（$K_j^{\\min}=[3,1,2]\\le 4$）。', r2.post_t_crash_s, r2.rms_ratio_full_vs_prop)
+    sprintf('%% fig2_exp2_closedloop_ablation.pdf: 四类执行配置下非线性 2-DOF 主动磁轴承 Simulink/Stateflow 闭环联合对照（$T_s=24\\,\\mathrm{ms}, D_u=11\\,\\mathrm{ms}$）。（a）最大轴向偏移与 2.5 mm 保护轴承撞壁对比（同步等待与前缀后置均于 %.3f s 撞壁，整拍延迟极限环恶化 %.1f 倍）；（b）X-Y 陀螺耦合轴心轨迹；（c）逐周期命令验收延迟（基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测）；（d）四槽一次性材料池周期检查点可用库存（$K_j^{\\min}=[3,1,2]\\le 4$）。', r2.post_t_crash_s, r2.rms_ratio_full_vs_prop)
     ''
     '% Fig 3: Exp 3'
     sprintf('%% fig3_exp3_feedback_and_mc.pdf: 反馈校正 $L(a_k-u_k)$ 抗饱和/故障关键作用与非理想因素蒙特卡洛稳健性。（a）大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 开/关对比（关闭反馈 %.1f ms 撞壁）；（b）X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 偏置故障下对跨轴崩溃的阻断作用（关闭反馈故障后 %.1f ms 撞壁）；（c）叠加噪声、0.65 ms 通道偏斜与 $\\pm 32.5\\,\\mu\\mathrm{s}$（峰峰值 65 $\\mu\\mathrm{s}$）抖动的 40 轮蒙特卡洛包络（100\\%% 收敛）；（d）40 轮稳态 RMS 与最大验收延迟分布（定相锁存抖动隔离残差 0 mm）。', r3.sat_off_t_crash_ms, r3.flt_off_t_crash_after_onset_ms)
@@ -195,8 +195,8 @@ cap_lines = {
     '% Fig 6: Exp 6 (Auxiliary Servo)'
     sprintf('%% fig6_aux_twomass_servo.pdf: 辅助对象非线性双惯量柔性精密伺服（SISO 5x5，仅测电机编码器，含 Stribeck/库仑摩擦与 $\\pm 2\\,\\mathrm{N\\cdot m}$ 限幅）Simulink 闭环对照。（a）未测负载端转角响应（整拍延迟尾段 RMS 较半周期恶化 %.1f 倍）；（b）柔性轴扭转角振荡抑制；（c）施加相位对低阻尼谐振稳定性的破坏阈值；（d）实际施加电机力矩（前缀占对等逻辑流量 %.2f\\%%，延迟为 STM32F103 基元参数化评估）。', rs.rms_ratio_full_vs_half, 100*rs.prefix_logic_fraction)
     ''
-    '% Fig 7: Exp 7 (Independent DES Prop 1 Sweep)'
-    sprintf('%% fig7_exp7_feedback_prop1_sweep.pdf: 独立 9 资源离散事件调度器（4 MCU + 5 串行信道非抢占仲裁，不含命题 1 闭式公式）对命题 1 两段折线的非循环加密验证（任务时长基于 STM32F103 单算子基元参数化评估）。（a）加密扫描平台值 %.4f ms、涌现拐点 %.2f ms（命题 1 预测 %.2f ms，阻塞任务由 UART 测传切至前缀确认）与单位斜率爬坡（斜率 %.4f，确定性偏差 %.4f ms）；（b）按期率断崖与交付余量（首超期 %.2f ms）；（c）由 DES 时序驱动的非线性撞壁阶跃；（d）三类典型推迟工况时域对比。', r7.des_plateau_ms, r7.des_knee_delta_ms, r7.delta_knee_ms, r7.ramp_slope, r7.max_det_pred_err_ms, r7.des_first_breach_det_ms)
+    '% Fig 7: Exp 7 (Independent DES Prop 3.1 Sweep)'
+    sprintf('%% fig7_exp7_feedback_prop1_sweep.pdf: 独立 9 资源离散事件调度器（4 MCU + 5 串行信道非抢占仲裁，不含命题 3.1 闭式公式）对命题 3.1 两段折线的非循环加密验证（任务时长基于 STM32F103 单算子基元参数化评估）。（a）加密扫描平台值 %.4f ms、涌现拐点 %.2f ms（命题 3.1 预测 %.2f ms，阻塞任务由 UART 测传切至前缀确认）与单位斜率爬坡（斜率 %.4f，确定性偏差 %.4f ms）；（b）按期率断崖与交付余量（首超期 %.2f ms）；（c）由 DES 时序驱动的非线性撞壁阶跃；（d）三类典型推迟工况时域对比。', r7.des_plateau_ms, r7.des_knee_delta_ms, r7.delta_knee_ms, r7.ramp_slope, r7.max_det_pred_err_ms, r7.des_first_breach_det_ms)
     ''
     '% Fig 8: Exp 8 (5.0 s Long-Horizon Zero-Initial-Velocity 2D Slice Recovery & Fault Envelope)'
     sprintf('%% fig8_exp8_roa_and_fault_envelope.pdf: 反馈校正 $L(a_k-u_k)$ 对 5.0 s 零初速二维截面恢复覆盖率与单轴故障容忍包络的扩张作用。（a）$[-2.4,2.4]^2\\,\\mathrm{mm}$ 零初速二维截面对比（5 s 未撞壁由 %.1f\\%% 扩至 %.1f\\%%，5 s 平衡邻域持续恢复由 %.1f\\%% 扩至 %.1f\\%%，扩大 %.2f 倍）；（b）关闭反馈校正撞壁时间热图；（c）X 轴故障幅值与持续拍数容忍相图（覆盖率由 %.1f\\%% 升至 %.1f\\%%）；（d）关闭反馈下 X 故障向 Y 轴陀螺耦合传播热图。', r8.roa_off_pct, r8.roa_on_pct, r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio, r8.fault_off_pct, r8.fault_on_pct)

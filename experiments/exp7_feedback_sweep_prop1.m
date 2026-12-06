@@ -167,7 +167,7 @@ patch(ax1, [delta_max_ms, 12.0, 12.0, delta_max_ms], [6.5, 6.5, 14.8, 14.8], ...
     st.tint_red, 'FaceAlpha', 0.55, 'EdgeColor', 'none', 'HandleVisibility', 'off');
 
 plot(ax1, delta_vec_ms, pred_lat_ms, '-', 'Color', st.c_dark, 'LineWidth', st.lw_main + 0.15, ...
-    'DisplayName', '命题 1 解析界 max({\it b}_i, {\it h}+\Lambda^{fb}-{\it T}_s)');
+    'DisplayName', '命题 3.1 解析界 max({\it b}_i, {\it h}+\Lambda^{fb}-{\it T}_s)');
 % Subsample markers cleanly on coarse points + show dense knee/deadline points
 idx_ok  = ~des_crashed;
 idx_cr  = des_crashed;
@@ -193,7 +193,7 @@ st.apply_axes(ax1, 'open');
 xlim(ax1, [0, 12.0]); ylim(ax1, [6.8, 14.3]);
 xlabel(ax1, '回执附加推迟 \delta (ms)', 'FontSize', st.font_size_label);
 ylabel(ax1, '下周期命令验收延迟 (ms)', 'FontSize', st.font_size_label);
-title(ax1, '(a) 独立事件调度 DES 对命题 1 两段折线验证*', 'FontSize', st.font_size_title);
+title(ax1, '(a) 独立事件调度 DES 对命题 3.1 两段折线验证*', 'FontSize', st.font_size_title);
 lgd1 = legend(ax1, 'Location', 'northwest');
 st.style_legend(lgd1, 'framed');
 
@@ -248,7 +248,7 @@ idx_mk_cr = unique([idx_first_cr; idx_cr_c]);
 semilogy(ax3, delta_vec_ms(idx_mk_cr), plot_rms(idx_mk_cr), 'x', 'Color', st.c_red, ...
     'LineWidth', 1.8, 'MarkerSize', 7.0, 'DisplayName', '超期中止 \rightarrow 2.5 mm 撞壁');
 xline(ax3, delta_max_ms, '--', 'Color', st.c_red, 'LineWidth', st.lw_ref + 0.2, ...
-    'DisplayName', sprintf('命题 1 边界 \\delta_{max} = %.2f ms', delta_max_ms));
+    'DisplayName', sprintf('命题 3.1 边界 \\delta_{max} = %.2f ms', delta_max_ms));
 st.apply_axes(ax3, 'open');
 set(ax3, 'YScale', 'log');
 xlim(ax3, [0, 12.0]); ylim(ax3, [2e-3, 5.0]);

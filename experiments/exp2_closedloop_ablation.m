@@ -160,7 +160,7 @@ xlim(ax4, [0, 360]); ylim(ax4, [-0.15, 4.9]);
 yticks(ax4, 0:4);
 xlabel(ax4, '时间 {\it t} (ms)', 'FontSize', st.font_size_label);
 ylabel(ax4, '可用一次性材料库存 (槽)', 'FontSize', st.font_size_label);
-title(ax4, '(d) 三节点四槽材料池逐事件可用库存', 'FontSize', st.font_size_title);
+title(ax4, '(d) 三节点四槽材料池周期检查点可用库存', 'FontSize', st.font_size_title);
 st.style_legend(legend(ax4, 'Location', 'north', 'NumColumns', 2), 'clean');
 
 st.save_figure(fig, fig_dir, 'fig2_exp2_closedloop_ablation');

@@ -251,7 +251,7 @@ st.apply_axes(ax2, 'open');
 xlim(ax2, [0, N-1]); ylim(ax2, [-0.08, 1.48]);
 xlabel(ax2, '控制周期 {\it k}', 'FontSize', st.font_size_label);
 ylabel(ax2, '误差幅值 (LSB)', 'FontSize', st.font_size_label);
-title(ax2, '(b) 引理 1 零误差等价性与协议 2 截断界核验', 'FontSize', st.font_size_title);
+title(ax2, '(b) 引理 3.1 零误差等价性与协议 2 截断界核验', 'FontSize', st.font_size_title);
 st.style_legend(legend(ax2, 'Location', 'north', 'NumColumns', 2), 'clean');
 
 % Panel (c): Quantization Deviation vs Double Precision (log scale)
