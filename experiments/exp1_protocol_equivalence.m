@@ -18,7 +18,13 @@ scale_u = 2^(2 * lf);
 scale_x = 2^lf;
 
 % Instantiate genuine F_p 2PC engine over 6-word pseudo-Mersenne prime p = 2^191 - 19
-core = secure_2pc_core(fp.b_nominal, fp.c_nominal, lf, fp.kappa, 202601);
+% Using exact protocol mask range R_c in [-2^kappa * B_y, 2^kappa * B_y - 1] with
+% B_y = 2^(ell_c + ell_v + ceil(log2 n_d)) = 2^(30 + 27 + 3) = 2^60 at half-period.
+By_bits_nom = fp.ell_c + 27 + ceil(log2(p.nd));
+core = secure_2pc_core(fp.b_nominal, fp.c_nominal, lf, fp.kappa, 202601, By_bits_nom);
+
+% Deliberate-overflow negative unit test: verify pre-mod no-wrap check fails on true overflow
+ovf_test = core.test_overflow_detection();
 
 % Encode and secret-share fixed controller column blocks M_x (6x4), M_m (6x2)
 Mx_fp = core.encode_double_mat(c.Mx);
@@ -58,6 +64,9 @@ int_err_plain = zeros(N, 1);
 trunc_err_lsb = zeros(N, 1);
 all_beaver_ok = true;
 all_nowrap_ok = true;
+max_premod_bits = 0.0;
+min_premod_margin_bits = inf;
+max_premod_ratio = 0.0;
 
 for k = 0:(N - 1)
     noise_k = sc.noise_std_mm * randn(nm, 1);
@@ -76,12 +85,18 @@ for k = 0:(N - 1)
     m_int = core.decode_signed_mat(m_fp);
     [m1, m2] = core.share_mat(m_fp);
 
+    % Compute exact unreduced BigInteger inner product (for non-tautological pre-mod wrap check)
+    [~, Wt_raw_int] = core.compute_raw_inner_prod(Mx_int, Mm_int, X_int_plain, m_int, nu, nx);
+
     % 1) Staged column-split 2PC evaluation (Prefix + Suffix + Protocol 2 Truncation)
-    out_st = core.step_staged_2pc(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat_k, nu, nx);
+    out_st = core.step_staged_2pc(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat_k, nu, nx, Wt_raw_int);
     all_nowrap_ok = all_nowrap_ok && out_st.trunc_meta.no_wrap;
+    max_premod_bits = max(max_premod_bits, out_st.trunc_meta.max_premod_bits);
+    min_premod_margin_bits = min(min_premod_margin_bits, out_st.trunc_meta.premod_margin_bits);
+    max_premod_ratio = max(max_premod_ratio, out_st.trunc_meta.premod_ratio_to_phalf);
 
     % 2) Un-split single-block 2PC evaluation (same material -> Lemma 1(1) check)
-    out_un = core.step_unsplit_2pc(Mx1, Mx2, Mm1, Mm2, X1_un, X2_un, m1, m2, mat_k, nu, nx);
+    out_un = core.step_unsplit_2pc(Mx1, Mx2, Mm1, Mm2, X1_un, X2_un, m1, m2, mat_k, nu, nx, Wt_raw_int);
 
     % 3) Exact plaintext Protocol-2 integer reference
     [u_int_pl, W_int_pl] = core.step_plaintext_ref(Mx_int, Mm_int, X_int_plain, m_int, mat_k, nu, nx);
@@ -170,6 +185,13 @@ res1.n_cycles = N;
 res1.prime_label = sprintf('2^%d - %d', fp.b_nominal, fp.c_nominal);
 res1.all_beaver_correlated = all_beaver_ok;
 res1.all_trunc_no_wrap = all_nowrap_ok;
+res1.max_premod_bits = max_premod_bits;
+res1.min_premod_margin_bits = min_premod_margin_bits;
+res1.max_premod_ratio_to_phalf = max_premod_ratio;
+res1.overflow_neg_test_passed = ovf_test.negative_test_passed;
+res1.overflow_pos_detected = ovf_test.pos_overflow_detected;
+res1.overflow_neg_detected = ovf_test.neg_overflow_detected;
+res1.overflow_output_corrupted = ovf_test.pos_output_corrupted;
 res1.max_int_err_vs_unsplit = max(int_err_unsplit);
 res1.max_int_err_vs_plaintext = max(int_err_plain);
 res1.max_trunc_err_lsb = max(trunc_err_lsb);
@@ -180,7 +202,13 @@ res1.prefix_logic_fraction = rep6.prefix_logic_fraction;
 res1.prefix_bytes_dir = rep6.bytes_prefix_dir;
 res1.peer_logic_total_bytes = rep6.peer_logic_total_bytes;
 
-fprintf('  Prime F_p = %s (Q%d), cycles = %d\n', res1.prime_label, lf, N);
+fprintf('  Prime F_p = %s (Q%d, By_bits=%d, r_bits=%d), cycles = %d\n', ...
+    res1.prime_label, lf, By_bits_nom, core.r_bits, N);
+fprintf('  Pre-mod max |Wt + R_c|            = 2^%.2f (%.3f of (p-1)/2, margin %.2f bit, no_wrap=%d)\n', ...
+    max_premod_bits, max_premod_ratio, min_premod_margin_bits, all_nowrap_ok);
+fprintf('  Deliberate overflow neg-test      = %d (pos_det=%d, neg_det=%d, corrupted=%d)\n', ...
+    ovf_test.negative_test_passed, ovf_test.pos_overflow_detected, ...
+    ovf_test.neg_overflow_detected, ovf_test.pos_output_corrupted);
 fprintf('  Max int err (staged vs unsplit)   = %g LSB\n', res1.max_int_err_vs_unsplit);
 fprintf('  Max int err (staged vs plaintext) = %g LSB\n', res1.max_int_err_vs_plaintext);
 fprintf('  Max Protocol 2 trunc err          = %.4f LSB (< 1.0)\n', res1.max_trunc_err_lsb);

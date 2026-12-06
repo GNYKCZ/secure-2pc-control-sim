@@ -68,7 +68,7 @@ res.is_stable = (rho < 1.0);
 n_xi = size(Psi, 1);
 n_eta = size(G_eta, 2);
 
-if rho < 0.9985
+if rho < 0.9996
     xi0_bar = sc.exp4_xi0_bar;
     eta_bar = [sc.exp4_eps_u_bar; sc.exp4_eps_a_bar; sc.exp4_eX_bar];
     eps_u_bar = sc.exp4_eps_u_bar;
@@ -79,7 +79,7 @@ if rho < 0.9985
     sup_u0 = zeros(nu, 1);
 
     P_pow = eye(n_xi);
-    max_iter = 4000;
+    max_iter = 10000;
     for k = 0:max_iter
         sup_xi0 = max(sup_xi0, abs(P_pow) * xi0_bar);
         sup_u0  = max(sup_u0,  abs(F_u * P_pow) * xi0_bar);
@@ -110,19 +110,34 @@ if rho < 0.9985
     ell_v_exact = log2(max_operand * 2^fp.lf);
     ell_v = ceil(ell_v_exact);
 
-    % Conservative integer condition: floor(log2 p) >= ell_c + ell_v + ceil(log2 nd) + kappa + 2
+    % Conservative integer sufficient condition: floor(log2 p) >= ell_c + ell_v + ceil(log2 nd) + kappa + 2
     nd_bits = ceil(log2(p.nd));
     min_floor_log2_p = fp.ell_c + ell_v + nd_bits + fp.kappa + 2;
-    % Continuous strict lower bound (Eq. modulus-bit-budget)
+    % Exact Eq. (4) criterion with integer ell_v (paper Sec. 3.2):
+    %   log2(p) > ell_c + ell_v + ceil(log2 nd) + kappa + 1 + log2(1 + 2^-kappa)
+    min_log2_p_exact_int = fp.ell_c + ell_v + nd_bits + fp.kappa + 1 + log2(1 + 2^(-fp.kappa));
+    % Continuous lower bound with real ell_v_exact
     min_log2_p_exact = fp.ell_c + ell_v_exact + nd_bits + fp.kappa + 1 + log2(1 + 2^(-fp.kappa));
 
-    % Select smallest verified 32-bit pseudo-Mersenne prime p = 2^b - c with floor(log2 p) = b-1 >= min_floor_log2_p
+    % Select smallest 32-bit pseudo-Mersenne prime under CONSERVATIVE integer rule
     nw_sel = NaN;
     prime_label = 'exceeds_table';
     for idx_p = 1:numel(fp.prime_table)
         if (fp.prime_table(idx_p).b - 1) >= min_floor_log2_p
             nw_sel = fp.prime_table(idx_p).nw;
             prime_label = fp.prime_table(idx_p).label;
+            break;
+        end
+    end
+
+    % Select smallest 32-bit pseudo-Mersenne prime under EXACT inequality Eq. (4)
+    nw_exact_sel = NaN;
+    prime_label_exact = 'exceeds_table';
+    for idx_p = 1:numel(fp.prime_table)
+        log2_p_cand = fp.prime_table(idx_p).b + log2(1.0 - fp.prime_table(idx_p).c * 2^(-fp.prime_table(idx_p).b));
+        if log2_p_cand > min_log2_p_exact_int
+            nw_exact_sel = fp.prime_table(idx_p).nw;
+            prime_label_exact = fp.prime_table(idx_p).label;
             break;
         end
     end
@@ -137,9 +152,12 @@ if rho < 0.9985
     res.ell_v_exact = ell_v_exact;
     res.ell_v = ell_v;
     res.min_floor_log2_p = min_floor_log2_p;
+    res.min_log2_p_exact_int = min_log2_p_exact_int;
     res.min_log2_p_exact = min_log2_p_exact;
     res.nw = nw_sel;
+    res.nw_exact = nw_exact_sel;
     res.prime_label = prime_label;
+    res.prime_label_exact = prime_label_exact;
 else
     res.B_xi = NaN(n_xi, 1);
     res.B_u = NaN(nu, 1);
@@ -151,9 +169,12 @@ else
     res.ell_v_exact = NaN;
     res.ell_v = NaN;
     res.min_floor_log2_p = NaN;
+    res.min_log2_p_exact_int = NaN;
     res.min_log2_p_exact = NaN;
     res.nw = NaN;
+    res.nw_exact = NaN;
     res.prime_label = 'unstable';
+    res.prime_label_exact = 'unstable';
 end
 
 end

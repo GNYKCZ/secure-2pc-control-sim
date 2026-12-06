@@ -1,4 +1,4 @@
-function core = secure_2pc_core(b_bits, c_const, lf, kappa, seed)
+function core = secure_2pc_core(b_bits, c_const, lf, kappa, seed, varargin)
 %SECURE_2PC_CORE Exact two-party additive secret sharing over a genuine
 %   pseudo-Mersenne prime field F_p (p = 2^b - c) using java.math.BigInteger.
 %
@@ -8,6 +8,8 @@ function core = secure_2pc_core(b_bits, c_const, lf, kappa, seed)
 %     - Staged column-block evaluation (Eq. prefix-share): State Prefix + Measurement Suffix
 %     - Un-split single-block evaluation (for Lemma 1 equivalence verification)
 %     - Protocol 2 statistical masking truncation (Sec. 3.6 exact centered-remainder protocol)
+%       with TRUE pre-mod BigInteger non-wraparound verification (|W_tilde + R_c| <= (p-1)/2)
+%     - Deliberate-overflow negative unit test confirming wraparound detection fails as expected
 %     - Plaintext integer staged fixed-point reference with identical Protocol 2 mask
 
 import java.math.BigInteger;
@@ -25,18 +27,29 @@ scale_half_bi = two.pow(lf - 1);
 inv_scale_bi = scale_bi.modInverse(p_mod);
 jrand = Random(int64(seed));
 
-% Upper bound on mask r_j so that R_c = 2^lf * r_j + r'_j + 2^(lf-1) fits safely in [-(p-1)/2, (p-1)/2]
-% Choose r_bits = b_bits - lf - 3 so |R_c| <= 2^(b_bits - 3) << (p-1)/2
-r_bits = b_bits - lf - 3;
+% Protocol 2 symmetric mask R_c = 2^lf * r_j + r'_j + 2^(lf-1) in [-2^kappa * B_y, 2^kappa * B_y - 1].
+% If optional 6th arg By_bits = ell_c + ell_v + ceil(log2 n_d) is given, sample r_j over the
+% exact protocol range r_bits = kappa + By_bits - lf + 1; otherwise fall back to safe default.
+if ~isempty(varargin) && ~isempty(varargin{1})
+    By_bits = varargin{1};
+    r_bits = kappa + By_bits - lf + 1;
+else
+    By_bits = NaN;
+    r_bits = b_bits - lf - 3;
+end
 r_half = two.pow(r_bits - 1);
 
 core = struct();
 core.p = p_mod;
 core.p_half = p_half;
+core.p_half_dbl = p_half.doubleValue();
 core.b_bits = b_bits;
 core.c_const = c_const;
 core.lf = lf;
 core.kappa = kappa;
+core.By_bits = By_bits;
+core.r_bits = r_bits;
+core.r_half = r_half;
 core.scale_bi = scale_bi;
 core.scale_half_bi = scale_half_bi;
 core.inv_scale_bi = inv_scale_bi;
@@ -48,14 +61,18 @@ core.decode_signed_mat = @(F) decode_signed_mat_fn(F, p_mod, p_half);
 core.share_mat         = @(F) share_mat_fn(F, p_mod, b_bits, jrand);
 core.reconstruct_mat   = @(S1, S2) mat_add_mod(S1, S2, p_mod);
 core.gen_material      = @(nr, nx, nm) gen_material_fn(nr, nx, nm, p_mod, b_bits, lf, r_bits, r_half, scale_half_bi, jrand);
-core.step_staged_2pc   = @(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx) ...
-    step_staged_2pc_fn(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi);
-core.step_unsplit_2pc  = @(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx) ...
-    step_unsplit_2pc_fn(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi);
+core.compute_raw_inner_prod = @(Mx_int, Mm_int, X_int, m_int, nu, nx) ...
+    compute_raw_inner_prod_fn(Mx_int, Mm_int, X_int, m_int, nu, nx);
+core.step_staged_2pc   = @(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, varargin) ...
+    step_staged_2pc_fn(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin{:});
+core.step_unsplit_2pc  = @(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, varargin) ...
+    step_unsplit_2pc_fn(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin{:});
 core.add_feedback_shares = @(W1, W2, fb_int_vec, mat) ...
     add_feedback_shares_fn(W1, W2, fb_int_vec, mat, p_mod);
 core.step_plaintext_ref = @(Mx_int, Mm_int, X_int, m_int, mat, nu, nx) ...
     step_plaintext_ref_fn(Mx_int, Mm_int, X_int, m_int, mat, nu, nx, scale_bi, scale_half_bi);
+core.test_overflow_detection = @() ...
+    test_overflow_detection_fn(p_mod, p_half, b_bits, lf, scale_bi, scale_half_bi, inv_scale_bi, jrand);
 
 end
 
@@ -227,7 +244,7 @@ mat.fb_mask = fb_mask;
 end
 
 function out = step_staged_2pc_fn(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, ...
-    p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi)
+    p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin)
 % --- Phase 1: State Prefix (depends ONLY on X_k and current-cycle material) ---
 Ex1 = mat_sub_mod(Mx1, mat.Ux1, p_mod); Ex2 = mat_sub_mod(Mx2, mat.Ux2, p_mod);
 Em1 = mat_sub_mod(Mm1, mat.Um1, p_mod); Em2 = mat_sub_mod(Mm2, mat.Um2, p_mod);
@@ -263,7 +280,7 @@ ut1 = yt1(1:nu, 1);         ut2 = yt2(1:nu, 1);
 Wt1 = yt1(nu+1:nu+nx, 1);   Wt2 = yt2(nu+1:nu+nx, 1);
 
 % --- Phase 3: Protocol 2 Statistical Masking Truncation (exact Sec. 3.6) ---
-[W1, W2, trunc_meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi);
+[W1, W2, trunc_meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin{:});
 
 % --- Phase 4: Reconstruct u_k at Client (Q(2*lf)) ---
 ut_rec = mat_add_mod(ut1, ut2, p_mod);
@@ -281,7 +298,7 @@ out.trunc_meta = trunc_meta;
 end
 
 function out = step_unsplit_2pc_fn(Mx1, Mx2, Mm1, Mm2, X1, X2, m1, m2, mat, nu, nx, ...
-    p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi)
+    p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin)
 % Single-block un-split main matrix multiplication using the exact same triple & truncation mask
 M1 = [Mx1, Mm1]; M2 = [Mx2, Mm2];
 U1 = [mat.Ux1, mat.Um1]; U2 = [mat.Ux2, mat.Um2];
@@ -301,7 +318,7 @@ yt2 = mat_add_mod(yt2,    mat_mul_mod(U2, d, p_mod), p_mod);
 ut1 = yt1(1:nu, 1);         ut2 = yt2(1:nu, 1);
 Wt1 = yt1(nu+1:nu+nx, 1);   Wt2 = yt2(nu+1:nu+nx, 1);
 
-[W1, W2, trunc_meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi);
+[W1, W2, trunc_meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin{:});
 
 out = struct();
 out.ut1 = ut1; out.ut2 = ut2;
@@ -311,7 +328,7 @@ out.W_int = decode_signed_mat_fn(mat_add_mod(W1, W2, p_mod), p_mod, p_half);
 out.trunc_meta = trunc_meta;
 end
 
-function [W1, W2, meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi)
+function [W1, W2, meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, varargin)
 % Exact implementation of Protocol 2 statistical masking truncation (scheduling.tex lines 224-230):
 %   P2 computes <m_{r,j}>_2 = <Wt_j>_2 + 2^lf * <r_j>_2 + <r'_j>_2 and sends to P1.
 %   P1 adds <Wt_j>_1 + 2^lf * <r_j>_1 + <r'_j>_1 + 2^(lf-1) to recover m_{r,j}.
@@ -319,24 +336,54 @@ function [W1, W2, meta] = protocol2_truncate(Wt1, Wt2, mat, nx, p_mod, p_half, s
 %   computes centered remainder e_j in [-2^(lf-1), 2^(lf-1)-1] mod 2^lf,
 %   subtracts e_j from <Wt_j>_1 + <r'_j>_1, while P2 keeps <Wt_j>_2 + <r'_j>_2.
 %   Both parties multiply by (2^lf)^(-1) mod p to recover single-scale Q(lf) shares <W_j>_q.
+%
+%   NON-TAUTOLOGICAL PRE-MOD NO-WRAP CHECK:
+%   Evaluates the UNREDUCED BigInteger sum mr_raw = Wt_int + 2^lf * r_signed + r'_signed + 2^(lf-1)
+%   BEFORE any modulo p_mod reduction, checking |mr_raw| <= (p-1)/2 and mr_raw == mr_cen.
+import java.math.BigInteger;
+
+has_raw_Wt = (~isempty(varargin) && ~isempty(varargin{1}));
+if has_raw_Wt
+    Wt_raw_int = varargin{1};
+else
+    Wt_raw_int = decode_signed_mat_fn(mat_add_mod(Wt1, Wt2, p_mod), p_mod, p_half);
+end
+
 W1 = cell(nx, 1);
 W2 = cell(nx, 1);
 e_list = cell(nx, 1);
 no_wrap = true;
+max_premod_abs_bi = BigInteger.ZERO;
+max_Wt_abs_bi = BigInteger.ZERO;
 
 for j = 1:nx
+    % 1) Exact F_p protocol execution
     mr2 = Wt2{j, 1}.add(scale_bi.multiply(mat.r2{j, 1})).add(mat.rp2{j, 1}).mod(p_mod);
     mr1 = Wt1{j, 1}.add(scale_bi.multiply(mat.r1{j, 1})).add(mat.rp1{j, 1}).add(scale_half_bi).mod(p_mod);
     mr_fp = mr1.add(mr2).mod(p_mod);
 
-    % Centered representative of m_{r,j}
+    % Centered representative of m_{r,j} in [-(p-1)/2, (p-1)/2]
     if mr_fp.compareTo(p_half) > 0
         mr_cen = mr_fp.subtract(p_mod);
     else
         mr_cen = mr_fp;
     end
-    % Check strict non-wraparound margin
-    if mr_cen.abs().compareTo(p_half) >= 0
+
+    % 2) TRUE unreduced pre-mod integer sum check (BEFORE any mod p!)
+    Wt_int_j = Wt_raw_int{j, 1};
+    mr_premod = Wt_int_j.add(scale_bi.multiply(mat.r_signed{j, 1})).add(mat.rp_signed{j, 1}).add(scale_half_bi);
+    abs_premod = mr_premod.abs();
+    if abs_premod.compareTo(max_premod_abs_bi) > 0
+        max_premod_abs_bi = abs_premod;
+    end
+    abs_Wt = Wt_int_j.abs();
+    if abs_Wt.compareTo(max_Wt_abs_bi) > 0
+        max_Wt_abs_bi = abs_Wt;
+    end
+
+    % Strict non-wraparound: both unreduced Wt and unreduced masked sum lie in [-(p-1)/2, (p-1)/2]
+    % AND centered F_p value equals unreduced integer sum identically (zero modular wrap).
+    if (abs_Wt.compareTo(p_half) > 0) || (abs_premod.compareTo(p_half) > 0) || (mr_premod.compareTo(mr_cen) ~= 0)
         no_wrap = false;
     end
 
@@ -358,7 +405,82 @@ for j = 1:nx
     W2{j, 1} = num2.multiply(inv_scale_bi).mod(p_mod);
 end
 
-meta = struct('e_list', {e_list}, 'no_wrap', no_wrap);
+max_premod_dbl = max_premod_abs_bi.doubleValue();
+p_half_dbl = p_half.doubleValue();
+meta = struct( ...
+    'e_list', {e_list}, ...
+    'no_wrap', no_wrap, ...
+    'max_premod_abs_bi', max_premod_abs_bi, ...
+    'max_premod_abs_dbl', max_premod_dbl, ...
+    'max_premod_bits', log2(max(max_premod_dbl, 1.0)), ...
+    'premod_ratio_to_phalf', max_premod_dbl / p_half_dbl, ...
+    'premod_margin_bits', log2(p_half_dbl) - log2(max(max_premod_dbl, 1.0)), ...
+    'max_Wt_abs_dbl', max_Wt_abs_bi.doubleValue());
+end
+
+function [u_raw_int, Wt_raw_int] = compute_raw_inner_prod_fn(Mx_int, Mm_int, X_int, m_int, nu, nx)
+% Exact unreduced BigInteger inner product y_tilde = Mx_int*X_int + Mm_int*m_int (NO mod p).
+import java.math.BigInteger;
+nr = nu + nx;
+yt = cell(nr, 1);
+for i = 1:nr
+    acc = BigInteger.ZERO;
+    for j = 1:nx
+        acc = acc.add(Mx_int{i, j}.multiply(X_int{j, 1}));
+    end
+    for j = 1:numel(m_int)
+        acc = acc.add(Mm_int{i, j}.multiply(m_int{j, 1}));
+    end
+    yt{i, 1} = acc;
+end
+u_raw_int = yt(1:nu, 1);
+Wt_raw_int = yt(nu+1:nu+nx, 1);
+end
+
+function ovf = test_overflow_detection_fn(p_mod, p_half, b_bits, ~, scale_bi, scale_half_bi, inv_scale_bi, jrand)
+% Deliberate negative unit test: inject out-of-range unreduced masked sums exceeding +(p-1)/2
+% and -(p-1)/2, confirming that:
+%   1) protocol2_truncate flags no_wrap == false on BOTH positive & negative overflow;
+%   2) actual F_p modular wraparound corrupts the reconstructed truncated output vs plaintext.
+import java.math.BigInteger;
+
+% Case A (Positive overflow): choose r_signed = floor(p_half / 2^lf) + 16 so
+%   mr_premod = Wt + 2^lf*r + r' + 2^(lf-1) > p_half by > 15*2^lf -> wraps modulo p!
+Wt_pos = {BigInteger.valueOf(int64(123456789))};
+r_pos  = {p_half.divide(scale_bi).add(BigInteger.valueOf(16))};
+rp_pos = {BigInteger.ZERO};
+[Wt1_p, Wt2_p] = share_mat_fn(encode_int_mat_fn(Wt_pos, p_mod), p_mod, b_bits, jrand);
+[r1_p,  r2_p]  = share_mat_fn(encode_int_mat_fn(r_pos,  p_mod), p_mod, b_bits, jrand);
+[rp1_p, rp2_p] = share_mat_fn(encode_int_mat_fn(rp_pos, p_mod), p_mod, b_bits, jrand);
+mat_pos = struct('r1', {r1_p}, 'r2', {r2_p}, 'rp1', {rp1_p}, 'rp2', {rp2_p}, ...
+    'r_signed', {r_pos}, 'rp_signed', {rp_pos});
+[W1_p, W2_p, meta_p] = protocol2_truncate(Wt1_p, Wt2_p, mat_pos, 1, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, Wt_pos);
+
+% Reconstruct corrupted 2PC truncated integer vs exact plaintext truncation
+W_rec_p = decode_signed_mat_fn(mat_add_mod(W1_p, W2_p, p_mod), p_mod, p_half);
+rem_pl = Wt_pos{1}.mod(scale_bi);
+if rem_pl.compareTo(scale_half_bi) >= 0, e_pl = rem_pl.subtract(scale_bi); else, e_pl = rem_pl; end
+W_pl_p = Wt_pos{1}.subtract(e_pl).divide(scale_bi);
+pos_corrupted = (W_rec_p{1}.compareTo(W_pl_p) ~= 0);
+
+% Case B (Negative overflow): r_signed = -floor(p_half / 2^lf) - 16 so mr_premod < -p_half
+Wt_neg = {BigInteger.valueOf(int64(-987654321))};
+r_neg  = {p_half.divide(scale_bi).negate().subtract(BigInteger.valueOf(16))};
+rp_neg = {BigInteger.ZERO};
+[Wt1_n, Wt2_n] = share_mat_fn(encode_int_mat_fn(Wt_neg, p_mod), p_mod, b_bits, jrand);
+[r1_n,  r2_n]  = share_mat_fn(encode_int_mat_fn(r_neg,  p_mod), p_mod, b_bits, jrand);
+[rp1_n, rp2_n] = share_mat_fn(encode_int_mat_fn(rp_neg, p_mod), p_mod, b_bits, jrand);
+mat_neg = struct('r1', {r1_n}, 'r2', {r2_n}, 'rp1', {rp1_n}, 'rp2', {rp2_n}, ...
+    'r_signed', {r_neg}, 'rp_signed', {rp_neg});
+[~, ~, meta_n] = protocol2_truncate(Wt1_n, Wt2_n, mat_neg, 1, p_mod, p_half, scale_bi, scale_half_bi, inv_scale_bi, Wt_neg);
+
+ovf = struct();
+ovf.pos_overflow_detected = ~meta_p.no_wrap;
+ovf.neg_overflow_detected = ~meta_n.no_wrap;
+ovf.pos_output_corrupted  = pos_corrupted;
+ovf.pos_premod_ratio      = meta_p.premod_ratio_to_phalf;
+ovf.neg_premod_ratio      = meta_n.premod_ratio_to_phalf;
+ovf.negative_test_passed  = (~meta_p.no_wrap) && (~meta_n.no_wrap) && pos_corrupted;
 end
 
 function [X1, X2] = add_feedback_shares_fn(W1, W2, fb_int_vec, mat, p_mod)

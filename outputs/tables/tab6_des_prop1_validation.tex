@@ -1,0 +1,18 @@
+% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)
+\begin{table*}[!htbp]
+  \centering
+  \small
+  \caption{独立多资源离散事件调度仿真对命题 1 解析界的非循环校验汇总（2-DOF AMB，$N=55$ 扫描点）$^*$}
+  \label{tab:sim-des-prop1}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    校验指标 & 命题 1 解析预测 & 独立事件调度 DES & 偏差 / 阻塞任务归因 \\
+    \midrule
+    在线主导平台值 $b_i$ (ms) & 8.0506 & 8.0506（极差 0.0000） & 阻塞: \texttt{UART\_MEAS\_P1} \\
+    两段折线拐点 $\delta^*$ (ms) & 7.19 & 7.20（加密步长 0.05） & 瞬态切换: \texttt{MAT\_REFILL\_F4@BUS\_SPI\_P2} \\
+    反馈主导斜坡斜率 (ms/ms) & 1.0000 & 0.9994 & 确定性最大偏差 0.0019\,ms \\
+    首次超期推迟 $\delta_{\max}$ (ms) & 10.14 & 10.15（含抖动撞壁 10.15） & 阻塞: \texttt{PREF\_CONFIRM\_UART} \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\footnotesize{$^*$独立事件调度器显式模拟 4 个 MCU 与 5 条串行信道非抢占仲裁（不含命题 1 闭式公式）；任务时长基于 STM32F103C8T6 实测单算子基元参数化评估。}
+\end{table*}

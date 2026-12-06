@@ -52,38 +52,51 @@ lines2 = {
     '    \midrule'
     sprintf('    大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 结果 & $%.1f\\,\\mathrm{ms}$ 撞壁 & 平稳收敛（RMS $%.4f\\,\\mathrm{mm}$） \\\\', r3.sat_off_t_crash_ms, r3.sat_on_final_rms_mm)
     sprintf('    X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 故障结果 & 故障后 $%.1f\\,\\mathrm{ms}$ 跨轴撞壁 & 双轴恢复（RMS $%.4f\\,\\mathrm{mm}$） \\\\', r3.flt_off_t_crash_after_onset_ms, r3.flt_on_final_rms_mm)
-    sprintf('    二维饱和吸引域 ROA 覆盖率（$[-2.4,2.4]^2\\,\\mathrm{mm}$） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_off_pct, r8.roa_on_pct, r8.roa_expansion_ratio)
+    sprintf('    5.0\\,s 二维 ROA 未撞壁覆盖率（$[-2.4,2.4]^2\\,\\mathrm{mm}$） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_off_pct, r8.roa_on_pct, r8.roa_expansion_ratio)
+    sprintf('    5.0\\,s 平衡邻域恢复覆盖率（末段 1\\,s 稳态保持） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio)
     sprintf('    二维 X 轴故障容忍域覆盖率（0.5--3.5\\,A $\\times$ 1--10 拍） & $%.1f\\%%$ & $%.1f\\%%$（扩大 $%.2f\\times$） \\\\', r8.fault_off_pct, r8.fault_on_pct, r8.fault_expansion_ratio)
     sprintf('    40 轮蒙特卡洛（噪声+0.65\\,ms偏斜+$\\pm65\\,\\mu\\mathrm{s}$抖动） & --- & $100\\%%$ 存活/按期，RMS $%.4f\\pm%.4f\\,\\mathrm{mm}$ \\\\', r3.mc_tail_rms_mean_mm, r3.mc_tail_rms_std_mm)
     sprintf('    定相锁存对 $\\pm65\\,\\mu\\mathrm{s}$ 计算抖动的轨迹隔离残差 & --- & $%.2e\\,\\mathrm{mm}$ \\\\', r3.jitter_isolation_max_diff_mm)
     '    \bottomrule'
     '  \end{tabular}'
+    '  \par\vspace{2pt}\footnotesize{平衡邻域恢复判据：5.0\,s 内不触碰保护轴承，且在 $t\in[4.0,5.0]\,\mathrm{s}$ 持续满足 $\max(|x|,|y|)\le0.05\,\mathrm{mm}$ 与 $\max(|\dot x|,|\dot y|)\le0.50\,\mathrm{mm/s}$。}'
     '\end{table}'
 };
 write_tex(f2, lines2); tbl_files{end+1} = f2;
 
-%% Table 3: Actuation Phase -> Bit-Width Reverse Coupling (Exp 4)
+%% Table 3: Same-Phase 6-Word vs 7-Word Controlled Bit-Width Comparison (Exp 4)
 r4 = results.exp4;
+sp = r4.same_phase_table;
 f3 = fullfile(out_dir, 'tab3_phase_bitwidth_coupling.tex');
 lines3 = {
     '% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)'
-    '\begin{table}[!htbp]'
+    '\begin{table*}[!htbp]'
     '  \centering'
     '  \small'
-    '  \caption{施加相位 $\Delta/T_s$ 经扰动放大向素域位宽与机器字数 $n_w$ 的反向耦合（Q25，$\kappa=128$）$^*$}'
+    '  \caption{同相位 6 字（$2^{191}-19$）与 7 字（$2^{223}-235$）严格控制变量对照（固定控制器、Q25、$\kappa=128$）$^*$}'
     '  \label{tab:sim-phase-bitwidth}'
-    '  \begin{tabular}{@{}lcccccc@{}}'
+    '  \begin{tabular}{@{}cccccccc@{}}'
     '    \toprule'
-    '    施加相位工况 & $\rho(\Psi)$ & $\ell_1$ 增益 & $B_u$ (A) & $\lfloor\log_2 p\rfloor$ 下界 & 字数 $n_w$（素数） & P1 算术$^*$ (ms) \\'
+    '    $\Delta/T_s$ & $\ell_v$ & 精确式(4) / 保守判据 & 6 字精确/保守 & 6 字取模前峰值（余量） & 7 字取模前峰值（余量） & 在线余量$^*$ 6w$\to$7w (ms) & 模回绕 (6w/7w) \\'
     '    \midrule'
-    sprintf('    半周期定相 ($\\Delta/T_s=0.50$) & %.4f & %.1f & %.3f & %d & %d ($2^{191}-19$) & %.2f \\\\', r4.half_rho, r4.half_l1_gain, r4.half_max_Bu, r4.half_bits_cons, r4.half_nw, r4.t_p1_total_nw6_ms)
-    sprintf('    迟滞施加 ($\\Delta/T_s=0.90$) & %.4f & %.1f & %.3f & %d & %d ($2^{223}-235$) & %.2f \\\\', r4.late90_rho, r4.late90_l1_gain, r4.late90_max_Bu, r4.late90_bits_cons, r4.late90_nw, r4.t_p1_total_nw7_ms)
-    sprintf('    整拍延迟 ($\\Delta/T_s=1.00$) & %.4f & $\\infty$ & 失稳 & --- & --- & --- \\\\', r4.full_rho)
+};
+for i_s = 1:numel(sp)
+    rw = sp(i_s);
+    lines3{end+1} = sprintf('    %.2f & %d & %.2f / %d & %s / %s & $2^{%.2f}$ ($+%.2f$\\,b) & $2^{%.2f}$ ($+%.2f$\\,b) & %.2f $\\to$ %.2f & %d / %d \\\\', ...
+        rw.phase_ratio, rw.ell_v, rw.eq_exact_int_rhs, rw.eq_cons_rhs, ...
+        tf_str(rw.p6_pass_exact), tf_str(rw.p6_pass_cons), ...
+        rw.p6_max_premod_bits, rw.p6_margin_bits, ...
+        rw.p7_max_premod_bits, rw.p7_margin_bits, ...
+        rw.margin_Du11_nw6_ms, rw.margin_Du11_nw7_ms, ...
+        double(~rw.p6_no_wrap), double(~rw.p7_no_wrap)); %#ok<AGROW>
+end
+lines3 = [lines3; {
     '    \bottomrule'
     '  \end{tabular}'
-    sprintf('  \\par\\vspace{2pt}\\footnotesize{$^*$字数在 $\\Delta/T_s=%.2f$ 处由 $6\\to 7$ 跳变，前缀单向字节增幅 $+%.1f\\%%$，$O(n_w^2)$ 域乘增幅 $+%.1f\\%%$；算术耗时为基于 STM32F103 单算子基元参数化评估。}', r4.nw_jump_delta_ratio, r4.comm_prefix_increase_pct, r4.arith_mul_increase_pct)
-    '\end{table}'
-};
+    sprintf('  \\par\\vspace{2pt}\\footnotesize{$^*$固定 $D_u=11\\,\\mathrm{ms}$ 下纯字数 $6\\to 7$ 使在线验收延迟增加 $+%.2f\\,\\mathrm{ms}$（前缀字节 $+%.1f\\%%$，$O(n_w^2)$ 域乘 $+%.1f\\%%$）；$\\Delta/T_s=%.3f$ 由保守整数判据先行触发换档，精确式(4)于 $\\Delta/T_s=%.3f$（$\\ell_v=29$）处真实击穿 6 字模数。耗时为基于 STM32F103 单算子基元的参数化模型评估。}', ...
+        r4.pure_online_lat_penalty_ms, r4.comm_prefix_increase_pct, r4.arith_mul_increase_pct, r4.nw_jump_delta_ratio, r4.nw_jump_exact_delta_ratio)
+    '\end{table*}'
+}];
 write_tex(f3, lines3); tbl_files{end+1} = f3;
 
 %% Table 4: Client-Held L vs Hidden-L Trade-off & Cross-Platform T_s_min (Exp 5 & Exp 10)
@@ -132,15 +145,40 @@ lines5 = {
 };
 write_tex(f5, lines5); tbl_files{end+1} = f5;
 
+%% Table 6: Independent 9-Resource Event-Driven Scheduler Validation of Proposition 1 (Exp 7)
+r7 = results.exp7;
+f6 = fullfile(out_dir, 'tab6_des_prop1_validation.tex');
+lines6 = {
+    '% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)'
+    '\begin{table*}[!htbp]'
+    '  \centering'
+    '  \small'
+    sprintf('  \\caption{独立多资源离散事件调度仿真对命题 1 解析界的非循环校验汇总（2-DOF AMB，$N=%d$ 扫描点）$^*$}', r7.n_sweep_pts)
+    '  \label{tab:sim-des-prop1}'
+    '  \begin{tabular}{@{}lccc@{}}'
+    '    \toprule'
+    '    校验指标 & 命题 1 解析预测 & 独立事件调度 DES & 偏差 / 阻塞任务归因 \\'
+    '    \midrule'
+    sprintf('    在线主导平台值 $b_i$ (ms) & %.4f & %.4f（极差 %.4f） & 阻塞: \\texttt{%s} \\\\', r7.b_online_ms, r7.des_plateau_ms, r7.plateau_span_ms, strrep(r7.plateau_blocking_task, '_', '\_'))
+    sprintf('    两段折线拐点 $\\delta^*$ (ms) & %.2f & %.2f（加密步长 0.05） & 瞬态切换: \\texttt{%s} \\\\', r7.delta_knee_ms, r7.des_knee_delta_ms, strrep(r7.knee_blocking_task, '_', '\_'))
+    sprintf('    反馈主导斜坡斜率 (ms/ms) & 1.0000 & %.4f & 确定性最大偏差 %.4f\\,ms \\\\', r7.ramp_slope, r7.max_det_pred_err_ms)
+    sprintf('    首次超期推迟 $\\delta_{\\max}$ (ms) & %.2f & %.2f（含抖动撞壁 %.2f） & 阻塞: \\texttt{%s} \\\\', r7.delta_max_ms, r7.des_first_breach_det_ms, r7.breach_first_delta_ms, strrep(r7.breach_blocking_task, '_', '\_'))
+    '    \bottomrule'
+    '  \end{tabular}'
+    '  \par\vspace{2pt}\footnotesize{$^*$独立事件调度器显式模拟 4 个 MCU 与 5 条串行信道非抢占仲裁（不含命题 1 闭式公式）；任务时长基于 STM32F103C8T6 实测单算子基元参数化评估。}'
+    '\end{table*}'
+};
+write_tex(f6, lines6); tbl_files{end+1} = f6;
+
 %% Auto-Export Ready-to-Use Academic Figure Captions (with explicit STM32F103 provenance notes)
 fc = fullfile(out_dir, 'figure_captions.tex');
-r7 = results.exp7; r11 = results.exp11;
+r11 = results.exp11;
 cap_lines = {
     '% Auto-generated publication-grade LaTeX figure captions aligned with outputs/figures/*.pdf'
     '% Each figure is exported without an internal banner title (sgtitle) for clean IEEE/thesis integration.'
     ''
     '% Fig 1: Exp 1'
-    sprintf('%% fig1_exp1_protocol_equivalence.pdf: 非线性 2-DOF 主动磁轴承在 $\\mathbb{F}_{2^{191}-19}$（Q25）下的分阶段两方秘密共享协议等价性核验。（a）含 X 轴偏置扰动窗的闭环位移轨迹重合；（b）分阶段与未切分/明文参考的严格 0 LSB 等价性及协议 2 单步截断界（最大 %.4f LSB $<1$ LSB）；（c）相对双精度浮点的量化误差；（d）6x6 主矩阵确定性协议载荷与域乘分解（状态前缀占对等逻辑流量 %.2f\\%%）。', r1.max_trunc_err_lsb, 100*r1.prefix_logic_fraction)
+    sprintf('%% fig1_exp1_protocol_equivalence.pdf: 非线性 2-DOF 主动磁轴承在 $\\mathbb{F}_{2^{191}-19}$（Q25）下的分阶段两方秘密共享协议等价性核验。（a）含 X 轴偏置扰动窗的闭环位移轨迹重合；（b）分阶段与未切分/明文参考的严格 0 LSB 等价性及协议 2 单步截断界（最大 %.4f LSB $<1$ LSB，取模前真实整数和余量 $+%.2f$ bit 且通过正/负边界故意越界负测试）；（c）相对双精度浮点的量化误差；（d）6x6 主矩阵确定性协议载荷与域乘分解（状态前缀占对等逻辑流量 %.2f\\%%）。', r1.max_trunc_err_lsb, r1.min_premod_margin_bits, 100*r1.prefix_logic_fraction)
     ''
     '% Fig 2: Exp 2'
     sprintf('%% fig2_exp2_closedloop_ablation.pdf: 四类执行配置下非线性 2-DOF 主动磁轴承 Simulink/Stateflow 闭环联合对照（$T_s=24\\,\\mathrm{ms}, D_u=11\\,\\mathrm{ms}$）。（a）最大轴向偏移与 2.5 mm 保护轴承撞壁对比（同步等待与前缀后置均于 %.3f s 撞壁，整拍延迟极限环恶化 %.1f 倍）；（b）X-Y 陀螺耦合轴心轨迹；（c）逐周期命令验收延迟（基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测）；（d）四槽一次性材料池逐事件可用库存（$K_j^{\\min}=[3,1,2]\\le 4$）。', r2.post_t_crash_s, r2.rms_ratio_full_vs_prop)
@@ -149,7 +187,7 @@ cap_lines = {
     sprintf('%% fig3_exp3_feedback_and_mc.pdf: 反馈校正 $L(a_k-u_k)$ 抗饱和/故障关键作用与非理想因素蒙特卡洛稳健性。（a）大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 开/关对比（关闭反馈 %.1f ms 撞壁）；（b）X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 偏置故障下对跨轴崩溃的阻断作用（关闭反馈故障后 %.1f ms 撞壁）；（c）叠加噪声、0.65 ms 通道偏斜与 $\\pm 65\\,\\mu\\mathrm{s}$ 抖动的 40 轮蒙特卡洛包络（100\\%% 收敛）；（d）40 轮稳态 RMS 与最大验收延迟分布（定相锁存抖动隔离残差 0 mm）。', r3.sat_off_t_crash_ms, r3.flt_off_t_crash_after_onset_ms)
     ''
     '% Fig 4: Exp 4'
-    sprintf('%% fig4_exp4_phase_bitwidth_coupling.pdf: 施加相位 $\\Delta/T_s$ 经扰动放大向模数字数 $n_w$ 跳变的反向耦合闭环（Q25，$\\kappa=128$）。（a）闭环谱半径；（b）$\\ell_1$ 扰动放大增益与全运行期操作数包络；（c）最小位宽需求与 32 位伪梅森机器字数在 $\\Delta/T_s=%.2f$ 处由 6 字跃迁至 7 字；（d）字数跳变引发的前缀字节（+%.1f\\%%）与 $O(n_w^2)$ 域乘代价（+%.1f\\%%）放大（算术耗时为基于 STM32F103 实测单算子基元的参数化模型评估）。', r4.nw_jump_delta_ratio, r4.comm_prefix_increase_pct, r4.arith_mul_increase_pct)
+    sprintf('%% fig4_exp4_phase_bitwidth_coupling.pdf: 施加相位 $\\Delta/T_s$ 向素域位宽反向耦合及同相位 6 字/7 字控制变量对照（Q25，$\\kappa=128$）。（a）闭环谱半径；（b）$\\ell_1$ 扰动放大增益与全运行期操作数包络；（c）精确式(4)与保守整数判据对比（$\\Delta/T_s=%.2f$ 由保守规则先行触发 6$\\to$7 换档，精确式于 $\\Delta/T_s=%.2f$ 真实击穿 6 字）；（d）在 $\\Delta/T_s\\in\\{0.50,0.80,0.82,0.90\\}$ 下同相位 6 字与 7 字的在线验收余量差（纯位宽惩罚 $+%.2f\\,\\mathrm{ms}$，基于 STM32F103 基元参数化评估）及 6 字真实取模前位宽余量（均 0 回绕）。', r4.nw_jump_delta_ratio, r4.nw_jump_exact_delta_ratio, r4.pure_online_lat_penalty_ms)
     ''
     '% Fig 5: Exp 5'
     sprintf('%% fig5_exp5_feasibility_atlas.pdf: 跨层实时—控制联合可行域与跨端侧平台参数化评估图谱（计算耗时均基于 STM32F103 实测单算子基元外推，非新平台板级实测）。（a）2-DOF AMB 在 $(T_s,\\Delta/T_s)$ 平面上的三边界闭合联合可行域；（b）跨控制器维度与三档端侧资源等级的半周期最小可行采样周期对比（AMB 在 T1 级由后置 %.2f ms 降至前移 %.2f ms）。', r5.amb_nw6_Ts_min_post_T1_ms, r5.amb_nw6_Ts_min_T1_ms)
@@ -157,11 +195,11 @@ cap_lines = {
     '% Fig 6: Exp 6 (Auxiliary Servo)'
     sprintf('%% fig6_aux_twomass_servo.pdf: 辅助对象非线性双惯量柔性精密伺服（SISO 5x5，仅测电机编码器，含 Stribeck/库仑摩擦与 $\\pm 2\\,\\mathrm{N\\cdot m}$ 限幅）Simulink 闭环对照。（a）未测负载端转角响应（整拍延迟尾段 RMS 较半周期恶化 %.1f 倍）；（b）柔性轴扭转角振荡抑制；（c）施加相位对低阻尼谐振稳定性的破坏阈值；（d）实际施加电机力矩（前缀占对等逻辑流量 %.2f\\%%，延迟为 STM32F103 基元参数化评估）。', rs.rms_ratio_full_vs_half, 100*rs.prefix_logic_fraction)
     ''
-    '% Fig 7: Exp 7 (Prop 1 Sweep)'
-    sprintf('%% fig7_exp7_feedback_prop1_sweep.pdf: 命题 1 跨周期反馈释放上界完整两段折线验证与超期崩溃传导（调度耗时为基于 STM32F103 实测单算子基元的参数化模型评估）。（a）在线主导平台段、拐点 $\\delta^*=%.2f\\,\\mathrm{ms}$ 与单位斜率反馈爬坡段（解析与 Simulink 最大偏差 %.4f ms）；（b）按期率断崖跌落与最小交付余量；（c）超期向 2.5 mm 撞壁的阶跃传导；（d）三类典型推迟工况时域对比。', r7.delta_knee_ms, r7.max_pred_err_ms)
+    '% Fig 7: Exp 7 (Independent DES Prop 1 Sweep)'
+    sprintf('%% fig7_exp7_feedback_prop1_sweep.pdf: 独立 9 资源离散事件调度器（4 MCU + 5 串行信道非抢占仲裁，不含命题 1 闭式公式）对命题 1 两段折线的非循环加密验证（任务时长基于 STM32F103 单算子基元参数化评估）。（a）加密扫描平台值 %.4f ms、涌现拐点 %.2f ms（命题 1 预测 %.2f ms，阻塞任务由 UART 测传切至前缀确认）与单位斜率爬坡（斜率 %.4f，确定性偏差 %.4f ms）；（b）按期率断崖与交付余量（首超期 %.2f ms）；（c）由 DES 时序驱动的非线性撞壁阶跃；（d）三类典型推迟工况时域对比。', r7.des_plateau_ms, r7.des_knee_delta_ms, r7.delta_knee_ms, r7.ramp_slope, r7.max_det_pred_err_ms, r7.des_first_breach_det_ms)
     ''
-    '% Fig 8: Exp 8 (2D ROA & Fault Envelope)'
-    sprintf('%% fig8_exp8_roa_and_fault_envelope.pdf: 反馈校正 $L(a_k-u_k)$ 对二维饱和吸引域与单轴故障容忍包络的全局扩张作用。（a）$[-2.4,2.4]^2\\,\\mathrm{mm}$ 二维 ROA 对比（安全域由 %.1f\\%% 扩至 %.1f\\%%，扩大 %.2f 倍）；（b）关闭反馈校正撞壁时间热图；（c）X 轴故障幅值与持续拍数容忍相图（覆盖率由 %.1f\\%% 升至 %.1f\\%%）；（d）关闭反馈下 X 故障向 Y 轴陀螺耦合传播热图。', r8.roa_off_pct, r8.roa_on_pct, r8.roa_expansion_ratio, r8.fault_off_pct, r8.fault_on_pct)
+    '% Fig 8: Exp 8 (5.0 s Long-Horizon 2D ROA Recovery & Fault Envelope)'
+    sprintf('%% fig8_exp8_roa_and_fault_envelope.pdf: 反馈校正 $L(a_k-u_k)$ 对 5.0 s 长时域二维饱和吸引域与单轴故障容忍包络的全局扩张作用。（a）$[-2.4,2.4]^2\\,\\mathrm{mm}$ 二维 ROA 对比（5 s 未撞壁由 %.1f\\%% 扩至 %.1f\\%%，5 s 平衡邻域持续恢复由 %.1f\\%% 扩至 %.1f\\%%，扩大 %.2f 倍）；（b）关闭反馈校正撞壁时间热图；（c）X 轴故障幅值与持续拍数容忍相图（覆盖率由 %.1f\\%% 升至 %.1f\\%%）；（d）关闭反馈下 X 故障向 Y 轴陀螺耦合传播热图。', r8.roa_off_pct, r8.roa_on_pct, r8.roa_recov_off_pct, r8.roa_recov_on_pct, r8.roa_recov_expansion_ratio, r8.fault_off_pct, r8.fault_on_pct)
     ''
     '% Fig 9: Exp 9 (6-Level Ablation & Gantt)'
     sprintf('%% fig9_exp9_full_ablation_gantt.pdf: 六级跨层单点消融阶梯与三节点四板跨周期流水甘特图（计算耗时基于 STM32F103 实测单算子基元参数化评估）。（a）本文前缀前移+半周期定相两周期微秒级调度时序与前缀后置超期对照；（b）六级配置验收延迟对数对比；（c）施加 $\\pm 1.2\\,\\mathrm{ms}$ 压力抖动下无定相锁存（峰值偏差 %.1f um）与启用定相锁存（0 um）的隔离对照。', r9.cfgD_nolatch_jitter_dev_mm*1e3)
@@ -178,6 +216,10 @@ cap_lines = {
 write_tex(fc, cap_lines); tbl_files{end+1} = fc;
 
 fprintf('[export_latex_tables] Exported %d booktabs LaTeX tables + figure_captions.tex to %s\n', numel(tbl_files)-1, out_dir);
+end
+
+function s = tf_str(flag)
+if flag, s = '满足'; else, s = '不满足'; end
 end
 
 function write_tex(filepath, cell_lines)
