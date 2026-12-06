@@ -132,7 +132,52 @@ lines5 = {
 };
 write_tex(f5, lines5); tbl_files{end+1} = f5;
 
-fprintf('[export_latex_tables] Exported %d booktabs LaTeX tables to %s\n', numel(tbl_files), out_dir);
+%% Auto-Export Ready-to-Use Academic Figure Captions (with explicit STM32F103 provenance notes)
+fc = fullfile(out_dir, 'figure_captions.tex');
+r7 = results.exp7; r11 = results.exp11;
+cap_lines = {
+    '% Auto-generated publication-grade LaTeX figure captions aligned with outputs/figures/*.pdf'
+    '% Each figure is exported without an internal banner title (sgtitle) for clean IEEE/thesis integration.'
+    ''
+    '% Fig 1: Exp 1'
+    sprintf('%% fig1_exp1_protocol_equivalence.pdf: 非线性 2-DOF 主动磁轴承在 $\\mathbb{F}_{2^{191}-19}$（Q25）下的分阶段两方秘密共享协议等价性核验。（a）含 X 轴偏置扰动窗的闭环位移轨迹重合；（b）分阶段与未切分/明文参考的严格 0 LSB 等价性及协议 2 单步截断界（最大 %.4f LSB $<1$ LSB）；（c）相对双精度浮点的量化误差；（d）6x6 主矩阵确定性协议载荷与域乘分解（状态前缀占对等逻辑流量 %.2f\\%%）。', r1.max_trunc_err_lsb, 100*r1.prefix_logic_fraction)
+    ''
+    '% Fig 2: Exp 2'
+    sprintf('%% fig2_exp2_closedloop_ablation.pdf: 四类执行配置下非线性 2-DOF 主动磁轴承 Simulink/Stateflow 闭环联合对照（$T_s=24\\,\\mathrm{ms}, D_u=11\\,\\mathrm{ms}$）。（a）最大轴向偏移与 2.5 mm 保护轴承撞壁对比（同步等待与前缀后置均于 %.3f s 撞壁，整拍延迟极限环恶化 %.1f 倍）；（b）X-Y 陀螺耦合轴心轨迹；（c）逐周期命令验收延迟（基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测）；（d）四槽一次性材料池逐事件可用库存（$K_j^{\\min}=[3,1,2]\\le 4$）。', r2.post_t_crash_s, r2.rms_ratio_full_vs_prop)
+    ''
+    '% Fig 3: Exp 3'
+    sprintf('%% fig3_exp3_feedback_and_mc.pdf: 反馈校正 $L(a_k-u_k)$ 抗饱和/故障关键作用与非理想因素蒙特卡洛稳健性。（a）大初值饱和 $(1.8,0.9)\\,\\mathrm{mm}$ 开/关对比（关闭反馈 %.1f ms 撞壁）；（b）X 轴 4 拍 $-2.5\\,\\mathrm{A}$ 偏置故障下对跨轴崩溃的阻断作用（关闭反馈故障后 %.1f ms 撞壁）；（c）叠加噪声、0.65 ms 通道偏斜与 $\\pm 65\\,\\mu\\mathrm{s}$ 抖动的 40 轮蒙特卡洛包络（100\\%% 收敛）；（d）40 轮稳态 RMS 与最大验收延迟分布（定相锁存抖动隔离残差 0 mm）。', r3.sat_off_t_crash_ms, r3.flt_off_t_crash_after_onset_ms)
+    ''
+    '% Fig 4: Exp 4'
+    sprintf('%% fig4_exp4_phase_bitwidth_coupling.pdf: 施加相位 $\\Delta/T_s$ 经扰动放大向模数字数 $n_w$ 跳变的反向耦合闭环（Q25，$\\kappa=128$）。（a）闭环谱半径；（b）$\\ell_1$ 扰动放大增益与全运行期操作数包络；（c）最小位宽需求与 32 位伪梅森机器字数在 $\\Delta/T_s=%.2f$ 处由 6 字跃迁至 7 字；（d）字数跳变引发的前缀字节（+%.1f\\%%）与 $O(n_w^2)$ 域乘代价（+%.1f\\%%）放大（算术耗时为基于 STM32F103 实测单算子基元的参数化模型评估）。', r4.nw_jump_delta_ratio, r4.comm_prefix_increase_pct, r4.arith_mul_increase_pct)
+    ''
+    '% Fig 5: Exp 5'
+    sprintf('%% fig5_exp5_feasibility_atlas.pdf: 跨层实时—控制联合可行域与跨端侧平台参数化评估图谱（计算耗时均基于 STM32F103 实测单算子基元外推，非新平台板级实测）。（a）2-DOF AMB 在 $(T_s,\\Delta/T_s)$ 平面上的三边界闭合联合可行域；（b）跨控制器维度与三档端侧资源等级的半周期最小可行采样周期对比（AMB 在 T1 级由后置 %.2f ms 降至前移 %.2f ms）。', r5.amb_nw6_Ts_min_post_T1_ms, r5.amb_nw6_Ts_min_T1_ms)
+    ''
+    '% Fig 6: Exp 6 (Auxiliary Servo)'
+    sprintf('%% fig6_aux_twomass_servo.pdf: 辅助对象非线性双惯量柔性精密伺服（SISO 5x5，仅测电机编码器，含 Stribeck/库仑摩擦与 $\\pm 2\\,\\mathrm{N\\cdot m}$ 限幅）Simulink 闭环对照。（a）未测负载端转角响应（整拍延迟尾段 RMS 较半周期恶化 %.1f 倍）；（b）柔性轴扭转角振荡抑制；（c）施加相位对低阻尼谐振稳定性的破坏阈值；（d）实际施加电机力矩（前缀占对等逻辑流量 %.2f\\%%，延迟为 STM32F103 基元参数化评估）。', rs.rms_ratio_full_vs_half, 100*rs.prefix_logic_fraction)
+    ''
+    '% Fig 7: Exp 7 (Prop 1 Sweep)'
+    sprintf('%% fig7_exp7_feedback_prop1_sweep.pdf: 命题 1 跨周期反馈释放上界完整两段折线验证与超期崩溃传导（调度耗时为基于 STM32F103 实测单算子基元的参数化模型评估）。（a）在线主导平台段、拐点 $\\delta^*=%.2f\\,\\mathrm{ms}$ 与单位斜率反馈爬坡段（解析与 Simulink 最大偏差 %.4f ms）；（b）按期率断崖跌落与最小交付余量；（c）超期向 2.5 mm 撞壁的阶跃传导；（d）三类典型推迟工况时域对比。', r7.delta_knee_ms, r7.max_pred_err_ms)
+    ''
+    '% Fig 8: Exp 8 (2D ROA & Fault Envelope)'
+    sprintf('%% fig8_exp8_roa_and_fault_envelope.pdf: 反馈校正 $L(a_k-u_k)$ 对二维饱和吸引域与单轴故障容忍包络的全局扩张作用。（a）$[-2.4,2.4]^2\\,\\mathrm{mm}$ 二维 ROA 对比（安全域由 %.1f\\%% 扩至 %.1f\\%%，扩大 %.2f 倍）；（b）关闭反馈校正撞壁时间热图；（c）X 轴故障幅值与持续拍数容忍相图（覆盖率由 %.1f\\%% 升至 %.1f\\%%）；（d）关闭反馈下 X 故障向 Y 轴陀螺耦合传播热图。', r8.roa_off_pct, r8.roa_on_pct, r8.roa_expansion_ratio, r8.fault_off_pct, r8.fault_on_pct)
+    ''
+    '% Fig 9: Exp 9 (6-Level Ablation & Gantt)'
+    sprintf('%% fig9_exp9_full_ablation_gantt.pdf: 六级跨层单点消融阶梯与三节点四板跨周期流水甘特图（计算耗时基于 STM32F103 实测单算子基元参数化评估）。（a）本文前缀前移+半周期定相两周期微秒级调度时序与前缀后置超期对照；（b）六级配置验收延迟对数对比；（c）施加 $\\pm 1.2\\,\\mathrm{ms}$ 压力抖动下无定相锁存（峰值偏差 %.1f um）与启用定相锁存（0 um）的隔离对照。', r9.cfgD_nolatch_jitter_dev_mm*1e3)
+    ''
+    '% Fig 10: Exp 10 (Hidden-L Trade-Off)'
+    sprintf('%% fig10_exp10_hidden_L_tradeoff.pdf: 客户端持 $L$（6x6）与回执吸收型全隐藏 $L$（6x8）变体的隐私—实时代价权衡。（a）$\\mathbb{F}_{2^{191}-19}$ 双变体故障闭环轨迹重合；（b）双变体请求偏差与 0 LSB 验证；（c）隐藏 $L$ 的额外通信/计算代价完全隔离在采样前前缀（前缀字节 +%.1f\\%%，在线延迟 +0.0\\%%，耗时基于 STM32F103 基元参数化评估）；（d）跨周期反馈上界偏移与工作点可行性。', r10.prefix_bytes_increase_pct)
+    ''
+    '% Fig 11: Exp 11 (Precision x Security Pareto & Pool Tightness)'
+    sprintf('%% fig11_exp11_precision_security_pool.pdf: 定点精度—统计安全参数帕累托权衡与一次性材料池最小容量下界紧致性压测。（a）$\\kappa=128$ 下量化误差与机器字数曲线（Q25 处 6 字帕累托拐点，较 Q16 精度提升 %.0f 倍）；（b）$(\\ell_f,\\kappa)$ 字数与实时交付余量矩阵（基于 STM32F103 基元参数化评估）；（c）$K_j=1..4$ 缓冲容量 Simulink 压测轨迹；（d）紧致下界 $K_{\\mathrm{prot}}^{\\min}=3$ 对应的按期率阶跃门槛。', r11.q25_vs_q16_accuracy_gain)
+    ''
+    '% Fig 12: Exp 12 (Perturbation & Skew Robustness)'
+    sprintf('%% fig12_exp12_robustness_sensitivity.pdf: 固定标称控制器在对象参数摄动与通道采样偏斜下的鲁棒性评估。（a）半周期定相在 $(\\Omega_g,\\delta k_x)$ 摄动盒中的谱半径与稳定边界（稳定域 %.1f\\%%）；（b）迟滞 18 ms（%.1f\\%%）与整拍 24 ms（%.1f\\%%）稳定域收缩对比；（c）$\\delta k_x=+10\\%%$ 时不同施加相位的转速鲁棒边界；（d）通道 Y 采样偏斜 0--3 ms 的 Simulink 闭环尾段 RMS 对照（半周期恒定 <= %.4f mm，整拍于 >= 2 ms 撞壁）。', r12.stab_area_half_pct, r12.stab_area_late_pct, r12.stab_area_full_pct, r12.skew_half_max_rms_mm)
+};
+write_tex(fc, cap_lines); tbl_files{end+1} = fc;
+
+fprintf('[export_latex_tables] Exported %d booktabs LaTeX tables + figure_captions.tex to %s\n', numel(tbl_files)-1, out_dir);
 end
 
 function write_tex(filepath, cell_lines)

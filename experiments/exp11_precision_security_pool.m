@@ -105,61 +105,75 @@ fprintf('  Pool tightness test K_j=[1,2,3,4]: crashed=[%d,%d,%d,%d], ontime=[%.0
 
 %% Publication-Grade Figure 11 (2x2)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1180, 750], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): Quantization Error vs Word Count n_w (Pareto Knee at Q25, kappa=128)
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 yyaxis(ax1, 'left');
-semilogy(ax1, lf_vec, quant_u_err, 'o-', 'Color', st.c_blue, 'LineWidth', 2.0, ...
-    'MarkerFaceColor', st.c_blue, 'MarkerSize', 6, 'DisplayName', '控制请求量化误差 max|du| (A)');
-semilogy(ax1, lf_vec, quant_pos_err, 's--', 'Color', st.c_green, 'LineWidth', 1.7, ...
-    'MarkerFaceColor', st.c_green, 'MarkerSize', 5.5, 'DisplayName', '转子位移量化偏差 max|dx| (mm)');
+semilogy(ax1, lf_vec, quant_u_err, 'o-', 'Color', st.c_blue, 'LineWidth', st.lw_main, ...
+    'MarkerFaceColor', st.c_blue, 'MarkerEdgeColor', 'w', 'MarkerSize', 5.2, ...
+    'DisplayName', '请求误差 max|{\it du}|');
+semilogy(ax1, lf_vec, quant_pos_err, 's--', 'Color', st.c_green, 'LineWidth', st.lw_main - 0.1, ...
+    'MarkerFaceColor', st.c_green, 'MarkerEdgeColor', 'w', 'MarkerSize', 4.8, ...
+    'DisplayName', '位移偏差 max|{\it dx}|');
 ylabel(ax1, '相对双精度量化偏差 (对数)', 'FontSize', st.font_size_label);
 ax1.YColor = st.c_blue;
 set(ax1, 'YScale', 'log');
 ylim(ax1, [1e-9, 5e-3]);
 
 yyaxis(ax1, 'right');
-stairs(ax1, lf_vec, nw_mat(:, 3), '-', 'Color', st.c_red, 'LineWidth', 2.2, ...
-    'DisplayName', '\kappa=128 所需32位字数 n_w');
-plot(ax1, 25, nw_mat(5, 3), 'p', 'MarkerSize', 12, 'MarkerFaceColor', st.c_orange, ...
-    'MarkerEdgeColor', st.c_dark, 'DisplayName', '本文选型 Q25 (6字帕累托拐点)');
-ylabel(ax1, '32位伪梅森机器字数 n_w', 'FontSize', st.font_size_label);
+stairs(ax1, lf_vec, nw_mat(:, 3), '-', 'Color', st.c_red, 'LineWidth', st.lw_main + 0.15, ...
+    'DisplayName', '\kappa=128 字数 {\it n}_w');
+plot(ax1, 25, nw_mat(5, 3), 'p', 'MarkerSize', 10.5, 'MarkerFaceColor', st.c_amber, ...
+    'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.7, 'DisplayName', '选型 Q25 (6 字拐点)');
+ylabel(ax1, '32 位伪梅森机器字数 {\it n}_w', 'FontSize', st.font_size_label);
 ax1.YColor = st.c_red;
 ylim(ax1, [4.5, 8.2]); yticks(ax1, 5:8);
 
-st.apply_axes(ax1);
+st.apply_axes(ax1, 'boxed');
 xlim(ax1, [15.5, 28.5]); xticks(ax1, lf_vec);
 xlabel(ax1, '定点小数位宽 {\it l}_f (Q 格式)', 'FontSize', st.font_size_label);
-title(ax1, '(a) 定点精度与素域字数帕累托权衡 (\kappa=128)', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'southwest', 'FontSize', 7.4);
+title(ax1, '(a) 定点精度与素域字数帕累托权衡 (\kappa = 128)', 'FontSize', st.font_size_title);
+lgd1 = legend(ax1, 'Location', 'southwest');
+st.style_legend(lgd1, 'framed');
 
 % Panel (b): (l_f, kappa) Word Count & Deadline Margin Heatmap
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 imagesc(ax2, 1:n_kp, 1:n_lf, nw_mat);
 set(ax2, 'YDir', 'normal');
-colormap(ax2, parula(5));
-cb = colorbar(ax2); cb.Label.String = '32位机器字数 n_w'; cb.Label.FontName = st.font_name;
-clim(ax2, [3.5, 8.5]);
+colormap(ax2, st.cmap_nw_discrete());
+cb = colorbar(ax2);
+st.style_colorbar(cb, '32 位机器字数 {\it n}_w');
+cb.Ticks = 3:7;
+clim(ax2, [2.5, 7.5]);
 for i = 1:n_lf
     for j = 1:n_kp
-        txt_col = 'w';
-        if nw_mat(i, j) >= 7, txt_col = 'k'; end
-        text(ax2, j, i, sprintf('n_w=%d\n(%.1fms)', nw_mat(i, j), margin_mat(i, j)), ...
+        if nw_mat(i, j) == 5 || nw_mat(i, j) == 7
+            txt_col = 'w';
+        else
+            txt_col = st.c_dark;
+        end
+        text(ax2, j, i + 0.17, sprintf('{\\it n}_w = %d', nw_mat(i, j)), ...
             'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-            'FontName', st.font_name, 'FontSize', 8.0, 'FontWeight', 'bold', 'Color', txt_col);
+            'FontName', st.font_name, 'FontSize', 7.4, 'Color', txt_col);
+        text(ax2, j, i - 0.19, sprintf('(%.1f ms)', margin_mat(i, j)), ...
+            'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+            'FontName', st.font_name, 'FontSize', 6.8, 'Color', txt_col);
     end
 end
-rectangle(ax2, 'Position', [2.52, 4.52, 0.96, 0.96], 'EdgeColor', st.c_red, 'LineWidth', 2.4);
-st.apply_axes(ax2);
+rectangle(ax2, 'Position', [2.52, 4.52, 0.96, 0.96], 'EdgeColor', st.c_red, 'LineWidth', 2.2);
+st.apply_axes(ax2, 'boxed');
+ax2.XGrid = 'off'; ax2.YGrid = 'off';
+xlim(ax2, [0.5, n_kp + 0.5]); ylim(ax2, [0.5, n_lf + 0.5]);
 xticks(ax2, 1:n_kp);
 xticklabels(ax2, {'\kappa=40 (2^{-26})', '\kappa=80 (2^{-66})', '\kappa=128 (2^{-114})'});
 yticks(ax2, 1:n_lf);
 yticklabels(ax2, {'Q16', 'Q18', 'Q20', 'Q22', 'Q25*', 'Q28'});
-xlabel(ax2, '统计安全参数 \kappa (括号为4096拍累计TVD上界)', 'FontSize', st.font_size_label);
+xlabel(ax2, '统计安全参数 \kappa (4096 拍累计 TVD 上界)', 'FontSize', st.font_size_label);
 ylabel(ax2, '定点编码格式', 'FontSize', st.font_size_label);
-title(ax2, '(b) ({\it l}_f, \kappa) 字数分布与交付余量 D_u - b_{online}*', 'FontSize', st.font_size_title);
+title(ax2, '(b) ({\it l}_f, \kappa) 字数分布与交付余量 {\it D}_u - {\it b}_{online}*', ...
+    'FontSize', st.font_size_title);
 
 % Panel (c): Buffer Capacity Stress Test Trajectories (K_j = 1, 2, 3, 4)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
@@ -167,51 +181,55 @@ ds = 1:5:numel(pool_runs{4}.t);
 styles_k = {':', '-.', '--', '-'};
 cols_k   = {st.c_purple, st.c_red, st.c_green, st.c_blue};
 lbls_k   = {
-    sprintf('K_j=1 (<K^{min}=3): 溢出中止\\rightarrow%.2fs撞壁', pool_tcrash_s(1)), ...
-    sprintf('K_j=2 (<K^{min}=3): 溢出中止\\rightarrow%.2fs撞壁', pool_tcrash_s(2)), ...
-    'K_j=3 (=K^{min}=3): 紧致下界稳定收敛', ...
-    'K_j=4 (本文四槽): 含1槽裕度稳定收敛'
+    sprintf('{\\it K}_j = 1 (< 3): 溢出中止\\rightarrow%.2f s 撞壁', pool_tcrash_s(1)), ...
+    sprintf('{\\it K}_j = 2 (< 3): 溢出中止\\rightarrow%.2f s 撞壁', pool_tcrash_s(2)), ...
+    '{\it K}_j = 3 (紧致下界): 稳定收敛', ...
+    '{\it K}_j = 4 (本文四槽): 含 1 槽裕度'
 };
 for idx_k = 1:4
     rr = pool_runs{idx_k};
     rad_k = max(abs(rr.xp(ds, [1, 3])), [], 2);
-    plot(ax3, rr.t(ds), rad_k, styles_k{idx_k}, 'Color', cols_k{idx_k}, 'LineWidth', 1.9, 'DisplayName', lbls_k{idx_k});
+    plot(ax3, rr.t(ds), rad_k, styles_k{idx_k}, 'Color', cols_k{idx_k}, ...
+        'LineWidth', st.lw_main, 'DisplayName', lbls_k{idx_k});
 end
-yline(ax3, p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'DisplayName', '保护轴承碰摩边界 (2.5 mm)');
-st.apply_axes(ax3);
+yline(ax3, p.r_back, ':', 'Color', st.c_dark, 'LineWidth', st.lw_ref, 'DisplayName', '保护轴承碰摩边界 (2.5 mm)');
+st.apply_axes(ax3, 'open');
 xlim(ax3, [0, 1.0]); ylim(ax3, [0, 2.85]);
-xlabel(ax3, '时间 t (s)', 'FontSize', st.font_size_label);
-ylabel(ax3, '最大轴向偏移 max(|x|, |y|) (mm)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 式(9) 最小库存下界紧致性 Simulink 压测 (K_j=1..4)', 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'east', 'FontSize', 7.6);
+xlabel(ax3, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
+ylabel(ax3, '最大轴向偏移 max(|{\it x}|, |{\it y}|) (mm)', 'FontSize', st.font_size_label);
+title(ax3, '(c) 式 (9) 最小库存下界紧致性压测 ({\it K}_j = 1–4)', 'FontSize', st.font_size_title);
+lgd3 = legend(ax3, 'Location', 'east');
+st.style_legend(lgd3, 'clean');
 
 % Panel (d): Capacity Stress Test Summary Bars (On-Time Rate & Peak Inventory)
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
-bh = bar(ax4, K_vec, 100 * pool_ontime, 0.52, 'FaceColor', 'flat', 'EdgeColor', st.c_dark);
+bh = bar(ax4, K_vec, 100 * pool_ontime, 0.50, 'FaceColor', 'flat', 'EdgeColor', 'none');
 bh.CData = [st.c_purple; st.c_red; st.c_green; st.c_blue];
 for idx_k = 1:4
     if pool_crashed(idx_k)
-        txt_s = sprintf('0%%\n(溢出撞壁)');
-        y_t = 6;
+        text(ax4, K_vec(idx_k), 13.5, '0%', 'HorizontalAlignment', 'center', ...
+            'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_dark);
+        text(ax4, K_vec(idx_k), 5.0, '(溢出撞壁)', 'HorizontalAlignment', 'center', ...
+            'FontName', st.font_name, 'FontSize', 6.9, 'Color', st.c_red);
     else
-        txt_s = sprintf('100%%\n(无欠载/无溢出)');
-        y_t = 104;
+        text(ax4, K_vec(idx_k), 114.5, '100%', 'HorizontalAlignment', 'center', ...
+            'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_dark);
+        text(ax4, K_vec(idx_k), 105.5, '(稳定收敛)', 'HorizontalAlignment', 'center', ...
+            'FontName', st.font_name, 'FontSize', 6.9, 'Color', st.c_green);
     end
-    text(ax4, K_vec(idx_k), y_t, txt_s, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 8.2, 'FontWeight', 'bold', 'Color', st.c_dark);
 end
-xline(ax4, 2.5, '--', 'Color', st.c_red, 'LineWidth', 1.4);
-text(ax4, 2.42, 65, {'紧致下界', 'K_{prot}^{min} = 3'}, 'HorizontalAlignment', 'right', ...
-    'FontName', st.font_name, 'FontSize', 8.5, 'FontWeight', 'bold', 'Color', st.c_red);
-st.apply_axes(ax4);
-xticks(ax4, K_vec); xticklabels(ax4, {'K_j=1', 'K_j=2', 'K_j=3 (紧界)', 'K_j=4 (原型)'});
-ylim(ax4, [0, 126]);
+xline(ax4, 2.5, '--', 'Color', st.c_red, 'LineWidth', st.lw_ref + 0.15);
+text(ax4, 2.38, 69, '紧致下界', 'HorizontalAlignment', 'right', ...
+    'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_red);
+text(ax4, 2.38, 59, '{\it K}_{prot}^{min} = 3', 'HorizontalAlignment', 'right', ...
+    'FontName', st.font_name, 'FontSize', st.font_size_annot, 'Color', st.c_red);
+st.apply_axes(ax4, 'open');
+xticks(ax4, K_vec);
+xticklabels(ax4, {'{\it K}_j=1', '{\it K}_j=2', '{\it K}_j=3 (紧界)', '{\it K}_j=4 (原型)'});
+xtickangle(ax4, 0);
+ylim(ax4, [0, 128]);
 ylabel(ax4, '闭环按期交付率 (%)', 'FontSize', st.font_size_label);
 title(ax4, '(d) 片上缓冲槽位上限对实时可用性的阶跃门槛', 'FontSize', st.font_size_title);
-
-sgtitle(tl, {'实验11：定点精度—统计安全参数帕累托权衡与一次性材料池下界紧致性压测', ...
-    '(*注：实时交付余量基于 STM32F103 实测单算子基元参数化模型评估，非新平台板级实测)'}, ...
-    'FontName', st.font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
 
 st.save_figure(fig, fig_dir, 'fig11_exp11_precision_security_pool');
 close(fig);

@@ -79,85 +79,98 @@ fprintf('    Half(12ms) max tailRMS=%.4f mm (0 crashes) | Late(18ms) max=%.4f mm
 
 %% Publication-Grade Figure 12 (2x2)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1180, 750], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): Half-Period (12 ms) Spectral Radius Heatmap over (Omega_g, delta_kx)
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 imagesc(ax1, Og_vec, dkx_vec, rho_half);
 set(ax1, 'YDir', 'normal');
-colormap(ax1, parula);
-cb1 = colorbar(ax1); cb1.Label.String = '\rho(\Psi) @ \Delta=12 ms'; cb1.Label.FontName = st.font_name;
+colormap(ax1, st.cmap_crest());
+cb1 = colorbar(ax1);
+st.style_colorbar(cb1, '\rho(\Psi) @ \Delta = 12 ms');
 clim(ax1, [0.75, 1.05]);
-contour(ax1, OG, DKX, rho_half, [0.85, 0.90, 0.95], 'LineColor', 'w', 'LineWidth', 1.2, 'ShowText', 'on');
-contour(ax1, OG, DKX, rho_half, [1.0, 1.0], 'LineColor', st.c_red, 'LineWidth', 2.2);
-plot(ax1, p.Omega_g, 0, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark);
-st.apply_axes(ax1);
+contour(ax1, OG, DKX, rho_half, [0.85, 0.90, 0.95], 'LineColor', st.c_dark, 'LineWidth', 0.95, ...
+    'ShowText', 'on', 'LabelColor', st.c_dark);
+contour(ax1, OG, DKX, rho_half, [1.0, 1.0], 'LineColor', st.c_red, 'LineWidth', 2.0);
+plot(ax1, p.Omega_g, 0, 'p', 'MarkerSize', 9.5, 'MarkerFaceColor', st.c_amber, ...
+    'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.7);
+st.apply_axes(ax1, 'boxed');
+ax1.XGrid = 'off'; ax1.YGrid = 'off';
 xlim(ax1, [0, 32]); ylim(ax1, [-20, 20]);
 xlabel(ax1, '陀螺交叉耦合系数 \Omega_g (rad/s)', 'FontSize', st.font_size_label);
-ylabel(ax1, '负刚度摄动 \delta k_x (%)', 'FontSize', st.font_size_label);
-title(ax1, sprintf('(a) 半周期定相 (12 ms) 参数摄动谱半径 (稳定域 %.0f%%)', stab_half_pct), 'FontSize', st.font_size_title);
+ylabel(ax1, '负刚度摄动 \delta{\it k}_x (%)', 'FontSize', st.font_size_label);
+title(ax1, sprintf('(a) 半周期定相 (12 ms) 参数摄动谱半径 (稳定域 %.0f%%)', stab_half_pct), ...
+    'FontSize', st.font_size_title);
 
 % Panel (b): Late-Phase (18 ms) vs Full-Period (24 ms) Stability Boundary Comparison
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 imagesc(ax2, Og_vec, dkx_vec, rho_late);
 set(ax2, 'YDir', 'normal');
-colormap(ax2, parula);
-cb2 = colorbar(ax2); cb2.Label.String = '\rho(\Psi) @ \Delta=18 ms'; cb2.Label.FontName = st.font_name;
+colormap(ax2, st.cmap_crest());
+cb2 = colorbar(ax2);
+st.style_colorbar(cb2, '\rho(\Psi) @ \Delta = 18 ms');
 clim(ax2, [0.75, 1.05]);
-contour(ax2, OG, DKX, rho_late, [1.0, 1.0], 'LineColor', st.c_red, 'LineWidth', 2.4);
+contour(ax2, OG, DKX, rho_late, [1.0, 1.0], 'LineColor', st.c_red, 'LineWidth', 2.1);
 if any(rho_full(:) < 1.0)
-    contour(ax2, OG, DKX, rho_full, [1.0, 1.0], 'LineColor', 'w', 'LineStyle', '--', 'LineWidth', 2.0);
+    contour(ax2, OG, DKX, rho_full, [1.0, 1.0], 'LineColor', 'w', 'LineStyle', '--', 'LineWidth', 1.7);
 end
-plot(ax2, p.Omega_g, 0, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark);
-text(ax2, 24.5, 13.0, '\Delta=18 ms 失稳区', 'FontName', st.font_name, 'FontSize', 8.8, ...
-    'FontWeight', 'bold', 'Color', st.c_red, 'BackgroundColor', 'w');
-st.apply_axes(ax2);
+plot(ax2, p.Omega_g, 0, 'p', 'MarkerSize', 9.5, 'MarkerFaceColor', st.c_amber, ...
+    'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.7);
+text(ax2, 24.5, 13.0, '\Delta = 18 ms 失稳区', 'HorizontalAlignment', 'center', ...
+    'FontName', st.font_name, 'FontSize', st.font_size_annot, ...
+    'Color', 'w');
+st.apply_axes(ax2, 'boxed');
+ax2.XGrid = 'off'; ax2.YGrid = 'off';
 xlim(ax2, [0, 32]); ylim(ax2, [-20, 20]);
 xlabel(ax2, '陀螺交叉耦合系数 \Omega_g (rad/s)', 'FontSize', st.font_size_label);
-ylabel(ax2, '负刚度摄动 \delta k_x (%)', 'FontSize', st.font_size_label);
-title(ax2, sprintf('(b) 迟滞定相 (18 ms, 稳定域 %.1f%%) 与整拍 (%.1f%%) 鲁棒退化', stab_late_pct, stab_full_pct), ...
+ylabel(ax2, '负刚度摄动 \delta{\it k}_x (%)', 'FontSize', st.font_size_label);
+title(ax2, sprintf('(b) 迟滞 (18 ms, %.1f%%) 与整拍 (%.1f%%) 鲁棒退化', stab_late_pct, stab_full_pct), ...
     'FontSize', st.font_size_title);
 
 % Panel (c): 1D Slice along Spin Speed Omega_g (dk_x = +10% worst-case negative stiffness)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 idx_p10 = find(abs(dkx_vec - 10.0) < 0.7, 1, 'first');
-plot(ax3, Og_vec, rho_half(idx_p10, :), '-',  'Color', st.c_blue,   'LineWidth', 2.0, 'DisplayName', '半周期定相 (\Delta=12 ms, 宽稳定带)');
-plot(ax3, Og_vec, rho_late(idx_p10, :), '--', 'Color', st.c_orange, 'LineWidth', 1.9, 'DisplayName', '迟滞定相 (\Delta=18 ms, 窄稳定带)');
-plot(ax3, Og_vec, rho_full(idx_p10, :), '-.', 'Color', st.c_red,    'LineWidth', 1.9, 'DisplayName', '整拍延迟 (\Delta=24 ms, 标称点失稳)');
-yline(ax3, 1.0, ':', 'Color', st.c_dark, 'LineWidth', 1.4, 'DisplayName', '稳定边界 \rho = 1');
-xline(ax3, p.Omega_g, '--', 'Color', st.c_gray, 'LineWidth', 1.1, 'DisplayName', '标称转速 \Omega_g = 15 rad/s');
-st.apply_axes(ax3);
-xlim(ax3, [0, 32]); ylim(ax3, [0.76, 1.13]);
+plot(ax3, Og_vec, rho_half(idx_p10, :), '-',  'Color', st.c_blue,   'LineWidth', st.lw_main, ...
+    'DisplayName', '半周期 (\Delta=12 ms)');
+plot(ax3, Og_vec, rho_late(idx_p10, :), '--', 'Color', st.c_orange, 'LineWidth', st.lw_main, ...
+    'DisplayName', '迟滞 (\Delta=18 ms)');
+plot(ax3, Og_vec, rho_full(idx_p10, :), '-.', 'Color', st.c_red,    'LineWidth', st.lw_main, ...
+    'DisplayName', '整拍 (\Delta=24 ms)');
+yline(ax3, 1.0, ':', 'Color', st.c_dark, 'LineWidth', st.lw_ref + 0.15, 'DisplayName', '稳定界 \rho = 1');
+xline(ax3, p.Omega_g, '--', 'Color', st.c_gray, 'LineWidth', st.lw_ref, 'DisplayName', '标称 \Omega_g = 15');
+st.apply_axes(ax3, 'open');
+xlim(ax3, [0, 32]); ylim(ax3, [0.76, 1.28]);
 xlabel(ax3, '陀螺耦合转速系数 \Omega_g (rad/s)', 'FontSize', st.font_size_label);
-ylabel(ax3, '闭环谱半径 \rho(\Psi) (\delta k_x = +10%)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 负刚度上漂 +10% 时不同施加相位的转速鲁棒边界', 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'northwest', 'FontSize', 7.6);
+ylabel(ax3, '闭环谱半径 \rho(\Psi) (\delta{\it k}_x = +10%)', 'FontSize', st.font_size_label);
+title(ax3, '(c) 负刚度 +10% 下的转速鲁棒边界', 'FontSize', st.font_size_title);
+lgd3 = legend(ax3, 'Location', 'northwest', 'NumColumns', 2);
+st.style_legend(lgd3, 'clean');
 
 % Panel (d): Channel-Y Sampling Skew Sweep (0..3.0 ms) in Compiled Simulink
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
 idx_f_ok = ~isnan(rms_full_sk);
-semilogy(ax4, skew_vec_ms(idx_f_ok), rms_full_sk(idx_f_ok), 'd-.', 'Color', st.c_red, 'LineWidth', 1.8, ...
-    'MarkerFaceColor', st.c_red, 'MarkerSize', 5.5, 'DisplayName', '整拍延迟 (\Delta=24 ms, 极限环)');
+semilogy(ax4, skew_vec_ms(idx_f_ok), rms_full_sk(idx_f_ok), 'd-.', 'Color', st.c_red, 'LineWidth', st.lw_main, ...
+    'MarkerFaceColor', st.c_red, 'MarkerEdgeColor', 'w', 'MarkerSize', 5.0, ...
+    'DisplayName', '整拍延迟 (\Delta=24 ms, 极限环)');
 if any(~idx_f_ok)
     semilogy(ax4, skew_vec_ms(~idx_f_ok), repmat(p.r_back, sum(~idx_f_ok), 1), 'x', 'Color', st.c_red, ...
-        'LineWidth', 2.2, 'MarkerSize', 8.5, 'DisplayName', '整拍延迟在 \tau_{skew}\geq2ms 撞壁 (2.5mm)');
+        'LineWidth', 1.9, 'MarkerSize', 7.5, 'DisplayName', '整拍延迟 \tau_{skew} \geq 2 ms 撞壁');
 end
-semilogy(ax4, skew_vec_ms, rms_late_sk, 's--', 'Color', st.c_orange, 'LineWidth', 1.8, 'MarkerFaceColor', st.c_orange, 'MarkerSize', 5.5, ...
-    'DisplayName', '迟滞定相 (\Delta=18 ms)');
-semilogy(ax4, skew_vec_ms, rms_half_sk, 'o-',  'Color', st.c_blue,   'LineWidth', 2.0, 'MarkerFaceColor', st.c_blue,   'MarkerSize', 5.5, ...
-    'DisplayName', '本文半周期定相 (\Delta=12 ms, 稳健悬浮)');
-xline(ax4, 0.749, ':', 'Color', st.c_green, 'LineWidth', 1.6, 'DisplayName', '原论文 IP570 实测偏斜 (0.749 ms)');
-st.apply_axes(ax4);
+semilogy(ax4, skew_vec_ms, rms_late_sk, 's--', 'Color', st.c_orange, 'LineWidth', st.lw_main, ...
+    'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', 'w', 'MarkerSize', 5.0, 'DisplayName', '迟滞定相 (\Delta=18 ms)');
+semilogy(ax4, skew_vec_ms, rms_half_sk, 'o-',  'Color', st.c_blue,   'LineWidth', st.lw_main, ...
+    'MarkerFaceColor', st.c_blue,   'MarkerEdgeColor', 'w', 'MarkerSize', 5.0, 'DisplayName', '本文半周期 (\Delta=12 ms)');
+xline(ax4, 0.749, ':', 'Color', st.c_green, 'LineWidth', st.lw_ref + 0.3, ...
+    'DisplayName', 'IP570 实测偏斜 (0.749 ms)');
+st.apply_axes(ax4, 'open');
 set(ax4, 'YScale', 'log');
 xlim(ax4, [-0.1, 3.1]); ylim(ax4, [3e-3, 4.5]);
 xlabel(ax4, 'Y 轴传感采样偏斜 \tau_{skew} (ms)', 'FontSize', st.font_size_label);
 ylabel(ax4, 'Simulink 闭环尾段位移 RMS (mm, 对数)', 'FontSize', st.font_size_label);
-title(ax4, '(d) 通道采样偏斜 (0–3 ms) 下 Simulink 闭环鲁棒性对照', 'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'east', 'FontSize', 7.6);
-
-sgtitle(tl, '实验12：对象参数摄动 (转速陀螺耦合/负刚度) 与通道采样偏斜灵敏度鲁棒性评估', ...
-    'FontName', st.font_name, 'FontSize', 11.8, 'FontWeight', 'bold');
+title(ax4, '(d) 通道采样偏斜 (0–3 ms) 闭环鲁棒性', 'FontSize', st.font_size_title);
+lgd4 = legend(ax4, 'Location', 'east');
+st.style_legend(lgd4, 'framed');
 
 st.save_figure(fig, fig_dir, 'fig12_exp12_robustness_sensitivity');
 close(fig);

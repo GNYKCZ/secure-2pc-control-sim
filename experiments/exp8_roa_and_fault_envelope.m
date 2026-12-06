@@ -83,30 +83,32 @@ fprintf('  Simulink spot-check agreement = %d\n', simulink_roa_match);
 
 %% Publication-Grade Figure 8 (2x2)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1180, 760], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): 2D ROA Comparison Contour (FB ON vs FB OFF)
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 if all(ROA_on(:))
     patch(ax1, [-2.4, 2.4, 2.4, -2.4], [-2.4, -2.4, 2.4, 2.4], st.c_blue, ...
-        'FaceAlpha', 0.22, 'EdgeColor', st.c_blue, 'LineWidth', 1.8, ...
+        'FaceAlpha', 0.22, 'EdgeColor', st.c_blue, 'LineWidth', st.lw_main, ...
         'DisplayName', sprintf('开启反馈校正安全域 (%.1f%%)', roa_on_pct));
 else
-    contourf(ax1, XG, YG, double(ROA_on), [0.5, 1.5], 'LineColor', st.c_blue, 'LineWidth', 1.8, ...
+    contourf(ax1, XG, YG, double(ROA_on), [0.5, 1.5], 'LineColor', st.c_blue, 'LineWidth', st.lw_main, ...
         'FaceColor', st.c_blue, 'FaceAlpha', 0.22, 'DisplayName', sprintf('开启反馈校正安全域 (%.1f%%)', roa_on_pct));
 end
-contourf(ax1, XG, YG, double(ROA_off), [0.5, 1.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', 2.0, ...
-    'FaceColor', st.c_red, 'FaceAlpha', 0.25, 'DisplayName', sprintf('关闭反馈校正安全域 (%.1f%%)', roa_off_pct));
-rectangle(ax1, 'Position', [-2.5, -2.5, 5.0, 5.0], 'EdgeColor', st.c_dark, 'LineStyle', ':', 'LineWidth', 1.2);
-plot(ax1, 1.8, 0.9, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark, ...
-    'DisplayName', '实验3饱和测试点 (1.8, 0.9) mm');
-st.apply_axes(ax1);
+contourf(ax1, XG, YG, double(ROA_off), [0.5, 1.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', st.lw_main, ...
+    'FaceColor', st.c_red, 'FaceAlpha', 0.24, 'DisplayName', sprintf('关闭反馈校正安全域 (%.1f%%)', roa_off_pct));
+rectangle(ax1, 'Position', [-2.5, -2.5, 5.0, 5.0], 'EdgeColor', st.c_dark, 'LineStyle', ':', 'LineWidth', st.lw_ref);
+plot(ax1, 1.8, 0.9, 'p', 'MarkerSize', 9.5, 'MarkerFaceColor', st.c_amber, 'MarkerEdgeColor', st.c_dark, ...
+    'LineWidth', 0.7, 'DisplayName', '实验 3 饱和测试点 (1.8, 0.9) mm');
+st.apply_axes(ax1, 'boxed');
 axis(ax1, 'equal'); xlim(ax1, [-2.58, 2.58]); ylim(ax1, [-2.58, 2.58]);
-xlabel(ax1, '初始 X 偏移 x_0 (mm)', 'FontSize', st.font_size_label);
-ylabel(ax1, '初始 Y 偏移 y_0 (mm)', 'FontSize', st.font_size_label);
-title(ax1, sprintf('(a) 二维饱和吸引域 ROA 对比 (面积扩大 %.2f 倍)', roa_expansion_ratio), 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'southwest', 'FontSize', 7.6);
+xlabel(ax1, '初始 X 偏移 {\it x}_0 (mm)', 'FontSize', st.font_size_label);
+ylabel(ax1, '初始 Y 偏移 {\it y}_0 (mm)', 'FontSize', st.font_size_label);
+title(ax1, sprintf('(a) 二维饱和吸引域 ROA 对比 (面积扩大 %.2f 倍)', roa_expansion_ratio), ...
+    'FontSize', st.font_size_title);
+lgd1 = legend(ax1, 'Location', 'southwest');
+st.style_legend(lgd1, 'framed');
 
 % Panel (b): FB OFF Crash Time Heatmap across 2D Initial Offset Grid
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
@@ -115,70 +117,69 @@ TCR_plot(ROA_off) = NaN;
 h_im = imagesc(ax2, x_lin, x_lin, TCR_plot);
 set(ax2, 'YDir', 'normal');
 set(h_im, 'AlphaData', ~isnan(TCR_plot));
-colormap(ax2, flipud(parula));
+colormap(ax2, flipud(st.cmap_crest()));
 cb = colorbar(ax2);
-cb.Label.String = '关闭反馈校正撞壁时间 (ms)';
-cb.Label.FontName = st.font_name; cb.Label.FontSize = 9.0;
-contour(ax2, XG, YG, double(ROA_off), [0.5, 0.5], 'LineColor', st.c_dark, 'LineWidth', 1.8);
+st.style_colorbar(cb, '关闭反馈撞壁时间 (ms)');
+contour(ax2, XG, YG, double(ROA_off), [0.5, 0.5], 'LineColor', st.c_dark, 'LineWidth', 1.5);
 if ~all(ROA_on(:))
-    contour(ax2, XG, YG, double(ROA_on), [0.5, 0.5], 'LineColor', st.c_blue, 'LineStyle', '--', 'LineWidth', 2.0);
+    contour(ax2, XG, YG, double(ROA_on), [0.5, 0.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', 1.7);
 end
 text(ax2, 0, 0, {'FB OFF', '收敛区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
-    'FontSize', 8.5, 'FontWeight', 'bold', 'Color', st.c_dark);
-st.apply_axes(ax2);
+    'FontSize', st.font_size_annot, 'Color', st.c_dark);
+st.apply_axes(ax2, 'boxed');
+ax2.XGrid = 'off'; ax2.YGrid = 'off';
 axis(ax2, 'equal'); xlim(ax2, [-2.45, 2.45]); ylim(ax2, [-2.45, 2.45]);
-xlabel(ax2, '初始 X 偏移 x_0 (mm)', 'FontSize', st.font_size_label);
-ylabel(ax2, '初始 Y 偏移 y_0 (mm)', 'FontSize', st.font_size_label);
-title(ax2, '(b) 关闭反馈校正时的撞壁时间分布 (蓝虚线为开启后边界)', 'FontSize', st.font_size_title);
+xlabel(ax2, '初始 X 偏移 {\it x}_0 (mm)', 'FontSize', st.font_size_label);
+ylabel(ax2, '初始 Y 偏移 {\it y}_0 (mm)', 'FontSize', st.font_size_label);
+title(ax2, '(b) 关闭反馈撞壁时间 (红虚线为开启边界)', 'FontSize', st.font_size_title);
 
 % Panel (c): 2D X-Axis Fault Tolerance Envelope (Magnitude x Duration)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 if all(F_on(:))
     patch(ax3, [0.5, 3.5, 3.5, 0.5], [1, 1, 10, 10], st.c_blue, ...
-        'FaceAlpha', 0.25, 'EdgeColor', st.c_blue, 'LineWidth', 1.8, ...
+        'FaceAlpha', 0.22, 'EdgeColor', st.c_blue, 'LineWidth', st.lw_main, ...
         'DisplayName', sprintf('开启反馈校正安全恢复区 (%.1f%%)', fault_on_pct));
 else
-    contourf(ax3, BG, DG, double(F_on), [0.5, 1.5], 'LineColor', st.c_blue, 'LineWidth', 1.8, ...
-        'FaceColor', st.c_blue, 'FaceAlpha', 0.25, 'DisplayName', sprintf('开启反馈校正安全恢复区 (%.1f%%)', fault_on_pct));
+    contourf(ax3, BG, DG, double(F_on), [0.5, 1.5], 'LineColor', st.c_blue, 'LineWidth', st.lw_main, ...
+        'FaceColor', st.c_blue, 'FaceAlpha', 0.22, 'DisplayName', sprintf('开启反馈校正安全恢复区 (%.1f%%)', fault_on_pct));
 end
-contourf(ax3, BG, DG, double(F_off), [0.5, 1.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', 2.0, ...
-    'FaceColor', st.c_red, 'FaceAlpha', 0.30, 'DisplayName', sprintf('关闭反馈校正安全恢复区 (%.1f%%)', fault_off_pct));
-plot(ax3, 2.5, 4, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark, ...
-    'DisplayName', '实验3故障点 (2.5 A, 4 拍)');
-st.apply_axes(ax3);
+contourf(ax3, BG, DG, double(F_off), [0.5, 1.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', st.lw_main, ...
+    'FaceColor', st.c_red, 'FaceAlpha', 0.28, 'DisplayName', sprintf('关闭反馈校正安全恢复区 (%.1f%%)', fault_off_pct));
+plot(ax3, 2.5, 4, 'p', 'MarkerSize', 9.5, 'MarkerFaceColor', st.c_amber, 'MarkerEdgeColor', st.c_dark, ...
+    'LineWidth', 0.7, 'DisplayName', '实验 3 故障点 (2.5 A, 4 拍)');
+st.apply_axes(ax3, 'boxed');
 xlim(ax3, [0.5, 3.5]); ylim(ax3, [1, 10]);
-yticks(ax3, 1:10);
-xlabel(ax3, 'X 轴偏置故障幅值 |i_{fault}| (A)', 'FontSize', st.font_size_label);
-ylabel(ax3, '故障持续周期数 N_{fault} (拍)', 'FontSize', st.font_size_label);
-title(ax3, sprintf('(c) X 轴单通道故障容忍相图 (覆盖率提升 %.2f 倍)', fault_expansion_ratio), 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'northeast', 'FontSize', 7.6);
+yticks(ax3, [1, 2, 4, 6, 8, 10]);
+xlabel(ax3, 'X 轴偏置故障幅值 |{\it i}_{fault}| (A)', 'FontSize', st.font_size_label);
+ylabel(ax3, '故障持续周期数 {\it N}_{fault} (拍)', 'FontSize', st.font_size_label);
+title(ax3, sprintf('(c) X 轴单通道故障容忍相图 (覆盖率提升 %.2f 倍)', fault_expansion_ratio), ...
+    'FontSize', st.font_size_title);
+lgd3 = legend(ax3, 'Location', 'northeast');
+st.style_legend(lgd3, 'framed');
 
-% Panel (d): Cross-Axis Peak Y-Displacement Under X-Fault when FB OFF + Area Summary
+% Panel (d): Cross-Axis Peak Y-Displacement Under X-Fault when FB OFF
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
 imagesc(ax4, bias_vec, dur_vec, PY_off);
 set(ax4, 'YDir', 'normal');
-colormap(ax4, hot);
+colormap(ax4, st.cmap_rocket_r());
 cb2 = colorbar(ax4);
-cb2.Label.String = '关闭反馈时跨轴 Y 位移峰值 max|y| (mm)';
-cb2.Label.FontName = st.font_name; cb2.Label.FontSize = 9.0;
+st.style_colorbar(cb2, '关闭反馈跨轴峰值 max|{\it y}| (mm)');
 clim(ax4, [0, 2.5]);
-contour(ax4, BG, DG, double(F_off), [0.5, 0.5], 'LineColor', 'c', 'LineWidth', 2.0);
+contour(ax4, BG, DG, double(F_off), [0.5, 0.5], 'LineColor', st.c_dark, 'LineWidth', 1.7);
 if ~all(F_on(:))
-    contour(ax4, BG, DG, double(F_on), [0.5, 0.5], 'LineColor', 'w', 'LineStyle', '--', 'LineWidth', 2.0);
+    contour(ax4, BG, DG, double(F_on), [0.5, 0.5], 'LineColor', 'w', 'LineStyle', '--', 'LineWidth', 1.8);
 end
 text(ax4, 1.05, 2.3, {'FB OFF', '安全区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
-    'FontSize', 8.5, 'FontWeight', 'bold', 'Color', 'c');
-text(ax4, 2.85, 7.5, {'跨轴陀螺耦合', '发散撞壁区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
-    'FontSize', 8.5, 'FontWeight', 'bold', 'Color', 'k');
-st.apply_axes(ax4);
+    'FontSize', st.font_size_annot, 'Color', st.c_dark);
+text(ax4, 2.78, 7.6, {'跨轴陀螺耦合', '发散撞壁区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
+    'FontSize', st.font_size_annot, 'Color', 'w');
+st.apply_axes(ax4, 'boxed');
+ax4.XGrid = 'off'; ax4.YGrid = 'off';
 xlim(ax4, [0.5, 3.5]); ylim(ax4, [1, 10]);
-yticks(ax4, 1:10);
-xlabel(ax4, 'X 轴偏置故障幅值 |i_{fault}| (A)', 'FontSize', st.font_size_label);
-ylabel(ax4, '故障持续周期数 N_{fault} (拍)', 'FontSize', st.font_size_label);
-title(ax4, '(d) 关闭反馈下 X 故障向 Y 轴传播热图 (白虚线为开启后边界)', 'FontSize', st.font_size_title);
-
-sgtitle(tl, '实验8：反馈校正 L(a_k - u_k) 对二维饱和吸引域 (ROA) 与单轴故障容忍包络的全局扩张作用', ...
-    'FontName', st.font_name, 'FontSize', 11.8, 'FontWeight', 'bold');
+yticks(ax4, [1, 2, 4, 6, 8, 10]);
+xlabel(ax4, 'X 轴偏置故障幅值 |{\it i}_{fault}| (A)', 'FontSize', st.font_size_label);
+ylabel(ax4, '故障持续周期数 {\it N}_{fault} (拍)', 'FontSize', st.font_size_label);
+title(ax4, '(d) 关闭反馈下 X 故障跨轴传播热图', 'FontSize', st.font_size_title);
 
 st.save_figure(fig, fig_dir, 'fig8_exp8_roa_and_fault_envelope');
 close(fig);

@@ -107,97 +107,97 @@ fprintf('  [Phasic Jitter Isolation] max|pos(jit) - pos(no-jit)| = %.3e mm\n', j
 
 %% Publication-Grade Figure 3 (2x2)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1180, 760], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): Large Initial Condition Saturation (FB ON vs OFF)
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 ds_s = 1:5:numel(r_sat_on.t);
-plot(ax1, r_sat_on.t(ds_s) * 1e3,  r_sat_on.xp(ds_s, 1),  '-',  'Color', st.c_blue,   'LineWidth', 2.0, 'DisplayName', '开启反馈校正 x(t) (平稳收敛)');
-plot(ax1, r_sat_on.t(ds_s) * 1e3,  r_sat_on.xp(ds_s, 3),  '--', 'Color', st.c_green,  'LineWidth', 1.6, 'DisplayName', '开启反馈校正 y(t) (平稳收敛)');
-plot(ax1, r_sat_off.t(ds_s) * 1e3, r_sat_off.xp(ds_s, 1), '-',  'Color', st.c_red,    'LineWidth', 2.0, ...
-    'DisplayName', sprintf('关闭反馈校正 x(t) (%.0f ms 撞壁)', res3.sat_off_t_crash_ms));
-plot(ax1, r_sat_off.t(ds_s) * 1e3, r_sat_off.xp(ds_s, 3), ':',  'Color', st.c_orange, 'LineWidth', 1.8, 'DisplayName', '关闭反馈校正 y(t)');
-yline(ax1, p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'DisplayName', '碰摩硬边界 (\pm2.5 mm)');
-yline(ax1, -p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'HandleVisibility', 'off');
-st.apply_axes(ax1);
-xlim(ax1, [0, 800]); ylim(ax1, [-1.5, 2.85]);
-xlabel(ax1, '时间 t (ms)', 'FontSize', st.font_size_label);
+plot(ax1, r_sat_on.t(ds_s) * 1e3,  r_sat_on.xp(ds_s, 1),  '-',  'Color', st.c_blue,   'LineWidth', 1.75, 'DisplayName', '开启反馈校正 {\it x}({\it t})');
+plot(ax1, r_sat_on.t(ds_s) * 1e3,  r_sat_on.xp(ds_s, 3),  '--', 'Color', st.c_green,  'LineWidth', 1.45, 'DisplayName', '开启反馈校正 {\it y}({\it t})');
+plot(ax1, r_sat_off.t(ds_s) * 1e3, r_sat_off.xp(ds_s, 1), '-',  'Color', st.c_red,    'LineWidth', 1.75, ...
+    'DisplayName', sprintf('关闭反馈 {\\it x} (%.0f ms 撞壁)', res3.sat_off_t_crash_ms));
+plot(ax1, r_sat_off.t(ds_s) * 1e3, r_sat_off.xp(ds_s, 3), ':',  'Color', st.c_orange, 'LineWidth', 1.6, 'DisplayName', '关闭反馈校正 {\it y}({\it t})');
+yline(ax1,  p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'DisplayName', '碰摩边界 (\pm2.5 mm)');
+yline(ax1, -p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'HandleVisibility', 'off');
+st.apply_axes(ax1, 'open');
+xlim(ax1, [0, 800]); ylim(ax1, [-1.45, 2.82]);
+xlabel(ax1, '时间 {\it t} (ms)', 'FontSize', st.font_size_label);
 ylabel(ax1, '转子位移 (mm)', 'FontSize', st.font_size_label);
-title(ax1, '(a) 大初值电流饱和 (x_0=1.8, y_0=0.9 mm) 反馈校正开/关', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'southeast', 'FontSize', 7.8);
+title(ax1, '(a) 大初值饱和 ({\it x}_0=1.8, {\it y}_0=0.9 mm) 反馈校正对照', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax1, 'Location', 'southeast'), 'framed');
 
 % Panel (b): Single-Axis 4-Step X-Bias Fault (Cross-Axis Gyroscopic Collapse when FB OFF)
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 ds_f = 1:5:numel(r_flt_on.t);
 patch(ax2, [sc.fault_k_start*t.Ts, (sc.fault_k_end+1)*t.Ts, (sc.fault_k_end+1)*t.Ts, sc.fault_k_start*t.Ts]*1e3, ...
-    [-2.85, -2.85, 2.85, 2.85], [0.96, 0.86, 0.86], 'EdgeColor', 'none', 'FaceAlpha', 0.75, ...
-    'DisplayName', 'X轴 4 拍偏置故障 (-2.5 A)');
-plot(ax2, r_flt_on.t(ds_f) * 1e3,  r_flt_on.xp(ds_f, 1),  '-',  'Color', st.c_blue,   'LineWidth', 2.0, 'DisplayName', '开启反馈校正 x(t) (双轴恢复)');
-plot(ax2, r_flt_on.t(ds_f) * 1e3,  r_flt_on.xp(ds_f, 3),  '--', 'Color', st.c_green,  'LineWidth', 1.6, 'DisplayName', '开启反馈校正 y(t) (跨轴抑制)');
-plot(ax2, r_flt_off.t(ds_f) * 1e3, r_flt_off.xp(ds_f, 1), '-',  'Color', st.c_red,    'LineWidth', 2.0, ...
-    'DisplayName', sprintf('关闭反馈校正 x(t) (故障后%.0f ms撞壁)', res3.flt_off_t_crash_after_onset_ms));
-plot(ax2, r_flt_off.t(ds_f) * 1e3, r_flt_off.xp(ds_f, 3), '-.', 'Color', st.c_orange, 'LineWidth', 1.8, 'DisplayName', '关闭反馈校正 y(t) (陀螺耦合发散)');
-yline(ax2, p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'HandleVisibility', 'off');
-yline(ax2, -p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'DisplayName', '碰摩硬边界 (\pm2.5 mm)');
-st.apply_axes(ax2);
+    [-2.85, -2.85, 2.85, 2.85], st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.72, ...
+    'DisplayName', 'X 轴偏置故障 (-2.5 A, 4 拍)');
+plot(ax2, r_flt_on.t(ds_f) * 1e3,  r_flt_on.xp(ds_f, 1),  '-',  'Color', st.c_blue,   'LineWidth', 1.75, 'DisplayName', '开启反馈 {\it x}({\it t})（恢复）');
+plot(ax2, r_flt_on.t(ds_f) * 1e3,  r_flt_on.xp(ds_f, 3),  '--', 'Color', st.c_green,  'LineWidth', 1.45, 'DisplayName', '开启反馈 {\it y}({\it t})（抑制）');
+plot(ax2, r_flt_off.t(ds_f) * 1e3, r_flt_off.xp(ds_f, 1), '-',  'Color', st.c_red,    'LineWidth', 1.75, ...
+    'DisplayName', sprintf('关闭反馈 {\\it x} (%.0f ms 撞壁)', res3.flt_off_t_crash_after_onset_ms));
+plot(ax2, r_flt_off.t(ds_f) * 1e3, r_flt_off.xp(ds_f, 3), '-.', 'Color', st.c_orange, 'LineWidth', 1.55, 'DisplayName', '关闭反馈 {\it y}（耦合发散）');
+yline(ax2,  p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'HandleVisibility', 'off');
+yline(ax2, -p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'DisplayName', '碰摩边界 (\pm2.5 mm)');
+st.apply_axes(ax2, 'open');
 xlim(ax2, [350, 1400]); ylim(ax2, [-2.85, 2.85]);
-xlabel(ax2, '时间 t (ms)', 'FontSize', st.font_size_label);
+xlabel(ax2, '时间 {\it t} (ms)', 'FontSize', st.font_size_label);
 ylabel(ax2, '转子位移 (mm)', 'FontSize', st.font_size_label);
-title(ax2, '(b) X 轴单通道偏置故障下反馈校正对跨轴崩溃的阻断作用', 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'northeast', 'FontSize', 7.6);
+title(ax2, '(b) X 轴偏置故障下反馈校正对跨轴崩溃的阻断', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax2, 'Location', 'northeast'), 'framed');
 
 % Panel (c): 40-Run Monte Carlo Envelope under Noise + Skew + Compute Jitter
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
-% Downsample for crisp vector/PNG rendering
 ds = 1:10:numel(t_mc_ref);
 t_ds = t_mc_ref(ds);
 x_min = min(mc_x_all(ds, :), [], 2); x_max = max(mc_x_all(ds, :), [], 2); x_mean = mean(mc_x_all(ds, :), 2);
 y_min = min(mc_y_all(ds, :), [], 2); y_max = max(mc_y_all(ds, :), [], 2); y_mean = mean(mc_y_all(ds, :), 2);
 
 patch(ax3, [sc.fault_k_start*t.Ts, (sc.fault_k_end+1)*t.Ts, (sc.fault_k_end+1)*t.Ts, sc.fault_k_start*t.Ts], ...
-    [-1.2, -1.2, 1.2, 1.2], [0.96, 0.86, 0.86], 'EdgeColor', 'none', 'FaceAlpha', 0.65, ...
-    'DisplayName', 'X轴偏置故障窗');
-fill(ax3, [t_ds; flipud(t_ds)], [x_min; flipud(x_max)], st.c_blue, 'FaceAlpha', 0.25, 'EdgeColor', 'none', ...
-    'DisplayName', sprintf('X轴 %d 轮极值包络', n_mc));
-fill(ax3, [t_ds; flipud(t_ds)], [y_min; flipud(y_max)], st.c_orange, 'FaceAlpha', 0.25, 'EdgeColor', 'none', ...
-    'DisplayName', sprintf('Y轴 %d 轮极值包络', n_mc));
-plot(ax3, t_ds, x_mean, '-', 'Color', st.c_blue, 'LineWidth', 1.8, 'DisplayName', 'X轴 40 轮均值');
-plot(ax3, t_ds, y_mean, '-', 'Color', st.c_orange, 'LineWidth', 1.6, 'DisplayName', 'Y轴 40 轮均值');
-st.apply_axes(ax3);
-xlim(ax3, [0, 2.0]); ylim(ax3, [-0.65, 0.65]);
-xlabel(ax3, '时间 t (s)', 'FontSize', st.font_size_label);
+    [-0.75, -0.75, 0.75, 0.75], st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.65, ...
+    'DisplayName', 'X 轴故障窗');
+fill(ax3, [t_ds; flipud(t_ds)], [x_min; flipud(x_max)], st.c_blue,   'FaceAlpha', 0.22, 'EdgeColor', 'none', ...
+    'DisplayName', sprintf('X 轴 %d 轮极值包络', n_mc));
+fill(ax3, [t_ds; flipud(t_ds)], [y_min; flipud(y_max)], st.c_orange, 'FaceAlpha', 0.22, 'EdgeColor', 'none', ...
+    'DisplayName', sprintf('Y 轴 %d 轮极值包络', n_mc));
+plot(ax3, t_ds, x_mean, '-', 'Color', st.c_blue,   'LineWidth', 1.65, 'DisplayName', 'X 轴 40 轮均值');
+plot(ax3, t_ds, y_mean, '-', 'Color', st.c_orange, 'LineWidth', 1.45, 'DisplayName', 'Y 轴 40 轮均值');
+st.apply_axes(ax3, 'open');
+xlim(ax3, [0, 2.0]); ylim(ax3, [-0.65, 0.62]);
+xlabel(ax3, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax3, '转子位移 (mm)', 'FontSize', st.font_size_label);
-title(ax3, sprintf('(c) 叠加噪声+0.65ms偏斜+\\pm65\\mus抖动 %d 轮蒙特卡洛 (100%%收敛)', n_mc), 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'northeast', 'FontSize', 7.6, 'NumColumns', 2);
+title(ax3, sprintf('(c) 噪声+0.65 ms 偏斜+\\pm65 \\mus 抖动 %d 轮蒙特卡洛', n_mc), 'FontSize', st.font_size_title);
+st.style_legend(legend(ax3, 'Location', 'northeast', 'NumColumns', 2), 'clean');
 
 % Panel (d): Monte Carlo Latency Margin & Tail RMS Distribution
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
 yyaxis(ax4, 'left');
-bar(ax4, 1:n_mc, mc_tail_rms * 1e3, 0.65, 'FaceColor', st.c_blue, 'FaceAlpha', 0.72, 'EdgeColor', 'none', ...
-    'DisplayName', '末段稳态位移 RMS (\mum)');
+bar(ax4, 1:n_mc, mc_tail_rms * 1e3, 0.62, 'FaceColor', st.c_blue, 'FaceAlpha', 0.68, 'EdgeColor', 'none', ...
+    'DisplayName', '末段位移 RMS (\mum)');
 ylabel(ax4, '末段稳态位移 RMS (\mum)', 'FontSize', st.font_size_label);
 ax4.YColor = st.c_blue;
-ylim(ax4, [0, max(mc_tail_rms*1e3) * 1.65]);
+ylim(ax4, [0, max(mc_tail_rms*1e3) * 1.80]);
 
 yyaxis(ax4, 'right');
-plot(ax4, 1:n_mc, mc_max_lat, 'o-', 'Color', st.c_red, 'LineWidth', 1.3, 'MarkerSize', 3.5, ...
-    'DisplayName', '各轮最大命令验收延迟 (ms)');
-yline(ax4, t.Du * 1e3, '--', 'Color', st.c_dark, 'LineWidth', 1.4, ...
-    'DisplayName', sprintf('严格期限 D_u = %.0f ms', t.Du * 1e3));
+plot(ax4, 1:n_mc, mc_max_lat, 'o-', 'Color', st.c_red, 'LineWidth', 1.2, 'MarkerSize', 3.0, ...
+    'MarkerFaceColor', st.c_red, 'DisplayName', '最大验收延迟 (ms)');
+yline(ax4, t.Du * 1e3, '--', 'Color', st.c_dark, 'LineWidth', 1.15, ...
+    'DisplayName', sprintf('严格期限 {\\it D}_u = %.0f ms', t.Du * 1e3));
 ylabel(ax4, '最大命令验收延迟 (ms)', 'FontSize', st.font_size_label);
 ax4.YColor = st.c_red;
-ylim(ax4, [6.5, 13.5]);
+ylim(ax4, [6.5, 14.5]);
 
-st.apply_axes(ax4);
-xlim(ax4, [0.5, n_mc + 0.5]);
+st.apply_axes(ax4, 'boxed');
+xlim(ax4, [0.4, n_mc + 0.6]);
 xlabel(ax4, '蒙特卡洛试次序号', 'FontSize', st.font_size_label);
-title(ax4, sprintf('(d) 40 轮统计稳健性 (定相锁存抖动隔离残差=%.1e mm)', jitter_isolation_max_diff_mm), ...
-    'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'north', 'FontSize', 7.6, 'NumColumns', 2);
-
-sgtitle(tl, '实验3：反馈校正 L(a_k - u_k) 抗饱和/故障关键作用与非理想因素蒙特卡洛稳健性验证', ...
-    'FontName', st.font_name, 'FontSize', 12.0, 'FontWeight', 'bold');
+if jitter_isolation_max_diff_mm == 0
+    title(ax4, sprintf('(d) %d 轮统计稳健性 (定相抖动隔离残差 = 0)', n_mc), 'FontSize', st.font_size_title);
+else
+    title(ax4, sprintf('(d) %d 轮统计稳健性 (抖动残差 %.1e mm)', n_mc, jitter_isolation_max_diff_mm), ...
+        'FontSize', st.font_size_title);
+end
+st.style_legend(legend(ax4, 'Location', 'north', 'NumColumns', 2), 'clean');
 
 st.save_figure(fig, fig_dir, 'fig3_exp3_feedback_and_mc');
 close(fig);

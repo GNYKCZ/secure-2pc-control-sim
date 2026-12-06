@@ -103,80 +103,76 @@ fprintf('  Simulink Full-Period: ontime=%.1f%%, load tailRMS=%.4f rad (%.1fx hal
 fprintf('  Simulink Proposed:    ontime=%.1f%%, maxLat=%.2f ms (<9 ms), load tailRMS=%.5f rad\n', ...
     100*r_prop.ontime_rate, r_prop.max_lat_ms, r_prop.tail_rms_rad);
 
-%% Publication-Grade Figure 6 (2x2)
+%% Publication-Grade Figure 6 (2x2, Noto Serif SC, despined academic style)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1160, 740], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 ds = 1:6:numel(r_prop.t);
 
 % Panel (a): Unmeasured Load Angle theta_l(t) Comparison
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
-plot(ax1, r_post.t(ds), r_post.xp(ds, 3), '-.', 'Color', st.c_red,    'LineWidth', 1.8, ...
-    'DisplayName', sprintf('前缀后置 (超期中止停机, 残差=%.2f rad)', r_post.tail_rms_rad));
-plot(ax1, r_full.t(ds), r_full.xp(ds, 3), '-',  'Color', st.c_orange, 'LineWidth', 1.3, ...
-    'DisplayName', sprintf('整拍延迟 (扭转谐振极限环 RMS=%.3f rad)', r_full.tail_rms_rad));
-plot(ax1, r_prop.t(ds), r_prop.xp(ds, 3), '-',  'Color', st.c_blue,   'LineWidth', 2.0, ...
-    'DisplayName', sprintf('本文前缀前移+半周期 (RMS=%.4f rad)', r_prop.tail_rms_rad));
-st.apply_axes(ax1);
+plot(ax1, r_post.t(ds), r_post.xp(ds, 3), '-.', 'Color', st.c_red,    'LineWidth', 1.55, ...
+    'DisplayName', sprintf('前缀后置（中止停机, 残差=%.2f rad）', r_post.tail_rms_rad));
+plot(ax1, r_full.t(ds), r_full.xp(ds, 3), '-',  'Color', st.c_orange, 'LineWidth', 1.15, ...
+    'DisplayName', sprintf('整拍延迟（极限环 RMS=%.3f rad）', r_full.tail_rms_rad));
+plot(ax1, r_prop.t(ds), r_prop.xp(ds, 3), '-',  'Color', st.c_blue,   'LineWidth', 1.8, ...
+    'DisplayName', sprintf('前缀前移+半周期（RMS=%.4f rad）', r_prop.tail_rms_rad));
+st.apply_axes(ax1, 'open');
 xlim(ax1, [0, 4.0]); ylim(ax1, [-1.15, 1.15]);
-xlabel(ax1, '时间 t (s)', 'FontSize', st.font_size_label);
-ylabel(ax1, '未测负载端转角 \theta_l(t) (rad)', 'FontSize', st.font_size_label);
-title(ax1, '(a) 仅测电机编码器下未测负载端转角闭环响应', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'southeast', 'FontSize', 7.8);
+xlabel(ax1, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
+ylabel(ax1, '未测负载端转角 \theta_{\it l}({\it t}) (rad)', 'FontSize', st.font_size_label);
+title(ax1, '(a) 仅测电机编码器下未测负载端转角响应', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax1, 'Location', 'southeast'), 'framed');
 
 % Panel (b): Flexible Shaft Torsion Angle (theta_m - theta_l)
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 tor_full = r_full.xp(ds, 1) - r_full.xp(ds, 3);
 tor_prop = r_prop.xp(ds, 1) - r_prop.xp(ds, 3);
-plot(ax2, r_full.t(ds), tor_full, '-', 'Color', st.c_orange, 'LineWidth', 1.3, ...
-    'DisplayName', '整拍延迟 (\Delta=20 ms, 持续剧烈扭振)');
-plot(ax2, r_prop.t(ds), tor_prop, '-', 'Color', st.c_blue,   'LineWidth', 1.9, ...
-    'DisplayName', '本文半周期定相 (\Delta=10 ms, 主动阻尼抑制)');
-st.apply_axes(ax2);
+plot(ax2, r_full.t(ds), tor_full, '-', 'Color', st.c_orange, 'LineWidth', 1.1, ...
+    'DisplayName', '整拍延迟（\Delta=20 ms, 持续扭振）');
+plot(ax2, r_prop.t(ds), tor_prop, '-', 'Color', st.c_blue,   'LineWidth', 1.7, ...
+    'DisplayName', '半周期定相（\Delta=10 ms, 主动阻尼）');
+st.apply_axes(ax2, 'open');
 xlim(ax2, [0, 4.0]); ylim(ax2, [-1.85, 1.85]);
-xlabel(ax2, '时间 t (s)', 'FontSize', st.font_size_label);
-ylabel(ax2, '柔性轴扭转角 \theta_m - \theta_l (rad)', 'FontSize', st.font_size_label);
-title(ax2, sprintf('(b) 低阻尼柔性轴扭转振荡抑制 (\\omega_r=%.1f rad/s)', p.omega_r), 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'northeast', 'FontSize', 8.0);
+xlabel(ax2, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
+ylabel(ax2, '柔性轴扭转角 \theta_{\it m} - \theta_{\it l} (rad)', 'FontSize', st.font_size_label);
+title(ax2, sprintf('(b) 低阻尼柔性轴扭转振荡抑制 (\\omega_{\\it r}=%.1f rad/s)', p.omega_r), 'FontSize', st.font_size_title);
+st.style_legend(legend(ax2, 'Location', 'northeast'), 'framed');
 
 % Panel (c): Spectral Radius vs Actuation Phase Delta/Ts
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 idx_u = find(rho_vec >= 1.0, 1, 'first');
 u_ratio = dr_vec(idx_u);
 patch(ax3, [u_ratio, 1.0, 1.0, u_ratio], [0.94, 0.94, 1.18, 1.18], ...
-    [0.98, 0.85, 0.85], 'EdgeColor', 'none', 'FaceAlpha', 0.7, 'DisplayName', '谐振相位裕度丧失失稳区 (\rho \geq 1)');
-plot(ax3, dr_vec, rho_vec, '-', 'Color', st.c_blue, 'LineWidth', 2.0, 'DisplayName', '闭环谱半径 \rho(\Psi)');
-yline(ax3, 1.0, '--', 'Color', st.c_red, 'LineWidth', 1.4, 'DisplayName', '稳定边界 \rho = 1');
+    st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.72, 'DisplayName', '谐振相位裕度丧失区 (\rho \geq 1)');
+plot(ax3, dr_vec, rho_vec, '-', 'Color', st.c_blue, 'LineWidth', 1.8, 'DisplayName', '闭环谱半径 \rho(\Psi)');
+yline(ax3, 1.0, '--', 'Color', st.c_red, 'LineWidth', 1.2, 'DisplayName', '稳定边界 \rho = 1');
 plot(ax3, 0.50, rho_half, 'o', 'MarkerFaceColor', st.c_green, 'MarkerEdgeColor', st.c_dark, ...
-    'MarkerSize', 7.5, 'DisplayName', sprintf('半周期定相 (\\rho=%.3f)', rho_half));
-plot(ax3, 1.00, rho_full, 'd', 'MarkerFaceColor', st.c_red, 'MarkerEdgeColor', st.c_dark, ...
-    'MarkerSize', 7.5, 'DisplayName', sprintf('整拍延迟 (\\rho=%.3f)', rho_full));
-st.apply_axes(ax3);
+    'MarkerSize', 6.5, 'LineWidth', 0.9, 'DisplayName', sprintf('半周期定相 (\\rho=%.3f)', rho_half));
+plot(ax3, 1.00, rho_full, 'd', 'MarkerFaceColor', st.c_red,   'MarkerEdgeColor', st.c_dark, ...
+    'MarkerSize', 6.5, 'LineWidth', 0.9, 'DisplayName', sprintf('整拍延迟 (\\rho=%.3f)', rho_full));
+st.apply_axes(ax3, 'open');
 xlim(ax3, [0, 1.0]); ylim(ax3, [0.95, 1.17]);
-xlabel(ax3, '归一化施加相位 \Delta / T_s (T_s = 20 ms)', 'FontSize', st.font_size_label);
+xlabel(ax3, '归一化施加相位 \Delta / {\it T}_s ({\it T}_s = 20 ms)', 'FontSize', st.font_size_label);
 ylabel(ax3, '增广闭环谱半径 \rho(\Psi)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 施加相位对低阻尼谐振伺服稳定性的破坏阈值', 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'northwest', 'FontSize', 7.8);
+title(ax3, '(c) 施加相位对低阻尼谐振稳定性的破坏阈值', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax3, 'Location', 'northwest'), 'clean');
 
 % Panel (d): Motor Torque Saturation & Command Latency
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
-plot(ax4, r_full.t(ds), r_full.a_act(ds), '-', 'Color', st.c_orange, 'LineWidth', 1.2, ...
-    'DisplayName', '整拍延迟电机力矩 (频繁触及 \pm2 N\cdotm 限幅)');
-plot(ax4, r_prop.t(ds), r_prop.a_act(ds), '-', 'Color', st.c_blue,   'LineWidth', 1.9, ...
-    'DisplayName', sprintf('本文前缀前移+半周期 (100%%按期, 最大延迟 %.2f ms)', r_prop.max_lat_ms));
-yline(ax4,  p.u_max, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'DisplayName', '扭矩饱和限幅 (\pm2.0 N\cdotm)');
-yline(ax4, -p.u_max, '--', 'Color', st.c_dark, 'LineWidth', 1.2, 'HandleVisibility', 'off');
-st.apply_axes(ax4);
+plot(ax4, r_full.t(ds), r_full.a_act(ds), '-', 'Color', st.c_orange, 'LineWidth', 1.05, ...
+    'DisplayName', '整拍延迟（频繁触及 \pm2 N\cdotm 限幅）');
+plot(ax4, r_prop.t(ds), r_prop.a_act(ds), '-', 'Color', st.c_blue,   'LineWidth', 1.65, ...
+    'DisplayName', sprintf('前缀前移+半周期（100%%按期, 最大 %.2f ms*）', r_prop.max_lat_ms));
+yline(ax4,  p.u_max, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'DisplayName', '扭矩饱和限幅 (\pm2.0 N\cdotm)');
+yline(ax4, -p.u_max, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'HandleVisibility', 'off');
+st.apply_axes(ax4, 'open');
 xlim(ax4, [0, 4.0]); ylim(ax4, [-2.45, 2.45]);
-xlabel(ax4, '时间 t (s)', 'FontSize', st.font_size_label);
-ylabel(ax4, '实际施加电机力矩 a_k (N\cdotm)', 'FontSize', st.font_size_label);
-title(ax4, sprintf('(d) 含 Stribeck 摩擦与限幅的电机力矩 (前缀占比 %.1f%%)', 100*rep.prefix_logic_fraction), ...
+xlabel(ax4, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
+ylabel(ax4, '实际施加电机力矩 {\it a}_k (N\cdotm)', 'FontSize', st.font_size_label);
+title(ax4, sprintf('(d) 含摩擦与限幅的电机力矩 (前缀 %.1f%%)', 100*rep.prefix_logic_fraction), ...
     'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'southeast', 'FontSize', 7.6);
-
-sgtitle(tl, {'辅助对象验证：非线性双惯量柔性精密伺服 (SISO 5\times5, T_s=20 ms, D_u=9 ms) Simulink 闭环对照', ...
-    sprintf('(F_{2^{191}-19} 2PC 等价误差=0 LSB；尾段负载 RMS 整拍恶化 %.0f 倍；延迟为基于 STM32F103 基元参数化评估*)', rms_ratio)}, ...
-    'FontName', st.font_name, 'FontSize', 11.2, 'FontWeight', 'bold');
+st.style_legend(legend(ax4, 'Location', 'southeast'), 'framed');
 
 st.save_figure(fig, fig_dir, 'fig6_aux_twomass_servo');
 close(fig);

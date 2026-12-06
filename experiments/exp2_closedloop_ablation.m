@@ -79,8 +79,8 @@ fprintf('  [Proposed]     ontime=%.1f%%, crashed=%d, tailRMS=%.4f mm, maxLat=%.2
 
 %% Publication-Grade Figure 2: 2x2 Closed-Loop Dynamics, Phase Portrait, Latency & 4-Slot Pool
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1180, 760], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): Max Axial Displacement max(|x|, |y|) directly showing 2.5 mm Touchdown Crash
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
@@ -89,85 +89,79 @@ rad_sync = max(abs(r_sync.xp(ds, [1, 3])), [], 2);
 rad_post = max(abs(r_post.xp(ds, [1, 3])), [], 2);
 rad_full = max(abs(r_full.xp(ds, [1, 3])), [], 2);
 rad_prop = max(abs(r_prop.xp(ds, [1, 3])), [], 2);
-plot(ax1, r_sync.t(ds), rad_sync, ':',  'Color', st.c_purple, 'LineWidth', 2.2, ...
-    'DisplayName', sprintf('同步等待 (超时中止\\rightarrow%.2fs撞壁)', r_sync.t_crash_s));
-plot(ax1, r_post.t(ds), rad_post, '-.', 'Color', st.c_red,    'LineWidth', 1.9, ...
-    'DisplayName', sprintf('前缀后置 (超期丢命令\\rightarrow%.2fs撞壁)', r_post.t_crash_s));
-plot(ax1, r_full.t(ds), rad_full, '-',  'Color', st.c_orange, 'LineWidth', 1.4, ...
-    'DisplayName', sprintf('整拍延迟 (剧烈极限环 RMS=%.3f mm)', r_full.tail_rms_mm));
-plot(ax1, r_prop.t(ds), rad_prop, '-',  'Color', st.c_blue,   'LineWidth', 2.1, ...
-    'DisplayName', sprintf('本文前缀前移+半周期 (RMS=%.4f mm)', r_prop.tail_rms_mm));
-yline(ax1,  p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.3, 'DisplayName', '保护轴承碰摩硬边界 (2.5 mm)');
-st.apply_axes(ax1);
-xlim(ax1, [0, 3.2]); ylim(ax1, [0, 2.85]);
-xlabel(ax1, '时间 t (s)', 'FontSize', st.font_size_label);
-ylabel(ax1, '最大轴向偏移 max(|x|, |y|) (mm)', 'FontSize', st.font_size_label);
-title(ax1, '(a) 四类执行配置下非线性 2-DOF AMB 轴向偏移与撞壁对比', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'east', 'FontSize', 7.8);
+plot(ax1, r_sync.t(ds), rad_sync, ':',  'Color', st.c_purple, 'LineWidth', 1.8, ...
+    'DisplayName', sprintf('同步等待 (%.2f s 撞壁)', r_sync.t_crash_s));
+plot(ax1, r_post.t(ds), rad_post, '-.', 'Color', st.c_red,    'LineWidth', 1.65, ...
+    'DisplayName', sprintf('前缀后置 (%.2f s 撞壁)', r_post.t_crash_s));
+plot(ax1, r_full.t(ds), rad_full, '-',  'Color', st.c_orange, 'LineWidth', 1.25, ...
+    'DisplayName', sprintf('整拍延迟 (RMS=%.3f mm)', r_full.tail_rms_mm));
+plot(ax1, r_prop.t(ds), rad_prop, '-',  'Color', st.c_blue,   'LineWidth', 1.8, ...
+    'DisplayName', sprintf('前缀前移+半周期 (RMS=%.4f mm)', r_prop.tail_rms_mm));
+yline(ax1, p.r_back, '--', 'Color', st.c_dark, 'LineWidth', 1.0, 'DisplayName', '保护轴承碰摩边界 (2.5 mm)');
+st.apply_axes(ax1, 'open');
+xlim(ax1, [0, 3.2]); ylim(ax1, [0, 2.82]);
+xlabel(ax1, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
+ylabel(ax1, '最大轴向偏移 max(|{\it x}|, |{\it y}|) (mm)', 'FontSize', st.font_size_label);
+title(ax1, '(a) 四类执行配置下轴向偏移与撞壁对比', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax1, 'Location', 'east'), 'framed');
 
 % Panel (b): X-Y Rotor Orbit (Gyroscopic Coupled Plane)
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 rectangle(ax2, 'Position', [-p.r_back, -p.r_back, 2*p.r_back, 2*p.r_back], ...
-    'EdgeColor', st.c_dark, 'LineStyle', '--', 'LineWidth', 1.2);
-plot(ax2, r_post.xp(ds, 1), r_post.xp(ds, 3), '-.', 'Color', st.c_red, 'LineWidth', 2.0, ...
-    'DisplayName', '前缀后置 / 同步等待 (撞击保护轴承)');
-plot(ax2, r_full.xp(ds, 1), r_full.xp(ds, 3), '-',  'Color', st.c_orange, 'LineWidth', 1.2, ...
-    'DisplayName', '整拍延迟 (陀螺耦合剧烈极限环)');
-plot(ax2, r_prop.xp(ds, 1), r_prop.xp(ds, 3), '-',  'Color', st.c_blue, 'LineWidth', 2.0, ...
-    'DisplayName', '本文前缀前移+半周期 (收敛至原点)');
-plot(ax2, sc.x0_nominal(1), sc.x0_nominal(3), 'ko', 'MarkerFaceColor', 'w', 'MarkerSize', 6, ...
-    'DisplayName', '初始偏置 (0.4, -0.3) mm');
-st.apply_axes(ax2);
+    'EdgeColor', st.c_gray, 'LineStyle', '--', 'LineWidth', 1.0);
+plot(ax2, r_post.xp(ds, 1), r_post.xp(ds, 3), '-.', 'Color', st.c_red,    'LineWidth', 1.7, ...
+    'DisplayName', '前缀后置 / 同步等待');
+plot(ax2, r_full.xp(ds, 1), r_full.xp(ds, 3), '-',  'Color', st.c_orange, 'LineWidth', 1.05, ...
+    'DisplayName', '整拍延迟（极限环）');
+plot(ax2, r_prop.xp(ds, 1), r_prop.xp(ds, 3), '-',  'Color', st.c_blue,   'LineWidth', 1.75, ...
+    'DisplayName', '前缀前移+半周期');
+plot(ax2, sc.x0_nominal(1), sc.x0_nominal(3), 'o', 'MarkerEdgeColor', st.c_dark, 'MarkerFaceColor', 'w', ...
+    'MarkerSize', 5.0, 'LineWidth', 1.1, 'DisplayName', '初始偏置 (0.4, -0.3) mm');
+st.apply_axes(ax2, 'boxed');
 axis(ax2, 'equal');
-xlim(ax2, [-2.75, 2.75]); ylim(ax2, [-2.75, 2.75]);
-xlabel(ax2, 'X 轴位移 x (mm)', 'FontSize', st.font_size_label);
-ylabel(ax2, 'Y 轴位移 y (mm)', 'FontSize', st.font_size_label);
-title(ax2, '(b) 陀螺耦合 X-Y 平面转子轴心轨迹对比', 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'northwest', 'FontSize', 7.6);
+xlim(ax2, [-2.72, 2.72]); ylim(ax2, [-2.72, 2.72]);
+xlabel(ax2, 'X 轴位移 {\it x} (mm)', 'FontSize', st.font_size_label);
+ylabel(ax2, 'Y 轴位移 {\it y} (mm)', 'FontSize', st.font_size_label);
+title(ax2, '(b) 陀螺耦合 X-Y 平面转子轴心轨迹', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax2, 'Location', 'northwest'), 'framed');
 
 % Panel (c): Per-Cycle Command Acceptance Latency t(O_k) - s_k & Strict Deadline D_u
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 cyc_idx = 0:(r_prop.n_cycles - 1);
-plot(ax3, cyc_idx(1:2), r_sync.cyc_lat_ms(1:2), '^:', 'Color', st.c_purple, 'LineWidth', 1.7, 'MarkerSize', 6, ...
-    'DisplayName', sprintf('同步等待 (%.1f ms, 连续超期中止)', r_sync.cyc_lat_ms(1)));
-plot(ax3, cyc_idx(1:2), r_post.cyc_lat_ms(1:2), 's-.', 'Color', st.c_red, 'LineWidth', 1.7, 'MarkerSize', 6, ...
-    'DisplayName', sprintf('前缀后置 (%.1f ms, 违背式(7)中止)', r_post.cyc_lat_ms(1)));
-plot(ax3, cyc_idx, r_prop.cyc_lat_ms, '-', 'Color', st.c_blue, 'LineWidth', 1.7, ...
-    'DisplayName', sprintf('本文前缀前移 (最大 %.2f ms, 100%%按期)', r_prop.max_lat_ms));
-yline(ax3, t.Du * 1e3, '--', 'Color', st.c_red, 'LineWidth', 1.5, ...
-    'DisplayName', sprintf('严格命令验收期限 D_u = %.0f ms', t.Du * 1e3));
-yline(ax3, t.Delta * 1e3, ':', 'Color', st.c_green, 'LineWidth', 1.4, ...
-    'DisplayName', sprintf('半周期定相锁存点 \\Delta = %.0f ms', t.Delta * 1e3));
-st.apply_axes(ax3);
-xlim(ax3, [0, 80]); ylim(ax3, [0, 31]);
-xlabel(ax3, '控制周期序号 k', 'FontSize', st.font_size_label);
-ylabel(ax3, '命令验收延迟 t(O_k) - s_k (ms)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 离散事件调度器逐周期命令验收延迟与超期判决*', 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'northeast', 'FontSize', 7.8);
+plot(ax3, cyc_idx(1:2), r_sync.cyc_lat_ms(1:2), '^:', 'Color', st.c_purple, 'LineWidth', 1.4, 'MarkerSize', 5.5, ...
+    'MarkerFaceColor', st.c_purple, 'DisplayName', sprintf('同步等待 (%.1f ms, 中止)', r_sync.cyc_lat_ms(1)));
+plot(ax3, cyc_idx(1:2), r_post.cyc_lat_ms(1:2), 's-.', 'Color', st.c_red,   'LineWidth', 1.4, 'MarkerSize', 5.5, ...
+    'MarkerFaceColor', st.c_red, 'DisplayName', sprintf('前缀后置 (%.1f ms, 中止)', r_post.cyc_lat_ms(1)));
+plot(ax3, cyc_idx, r_prop.cyc_lat_ms, '-', 'Color', st.c_blue, 'LineWidth', 1.6, ...
+    'DisplayName', sprintf('前缀前移 (最大 %.2f ms, 100%%)', r_prop.max_lat_ms));
+yline(ax3, t.Du * 1e3, '--', 'Color', st.c_red,   'LineWidth', 1.25, 'DisplayName', sprintf('严格截止 {\\it D}_u = %.0f ms', t.Du * 1e3));
+yline(ax3, t.Delta * 1e3, ':', 'Color', st.c_green, 'LineWidth', 1.2, 'DisplayName', sprintf('定相锁存 \\Delta = %.0f ms', t.Delta * 1e3));
+st.apply_axes(ax3, 'open');
+xlim(ax3, [0, 80]); ylim(ax3, [0, 31.5]);
+xlabel(ax3, '控制周期序号 {\it k}', 'FontSize', st.font_size_label);
+ylabel(ax3, '命令验收延迟 {\it t}({\it O}_k) - {\it s}_k (ms)', 'FontSize', st.font_size_label);
+title(ax3, '(c) 离散事件调度器逐周期验收延迟*', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax3, 'Location', 'northeast'), 'clean');
 
 % Panel (d): Four-Slot One-Time Material Pool Event-by-Event Inventory (Proposed Mode)
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
-idx_zoom = r_prop.t <= 0.36; % First 15 cycles clearly showing interleaved refill/consume
+idx_zoom = r_prop.t <= 0.36;
 t_ms_z = r_prop.t(idx_zoom) * 1e3;
-stairs(ax4, t_ms_z, r_prop.inv_vec(idx_zoom, 1), '-',  'Color', st.c_blue,   'LineWidth', 1.8, ...
-    'DisplayName', sprintf('协议节点可用库存 (K^{min}=%d)', r_prop.Kmin(1)));
-stairs(ax4, t_ms_z, r_prop.inv_vec(idx_zoom, 3), '--', 'Color', st.c_orange, 'LineWidth', 1.6, ...
-    'DisplayName', sprintf('计算方二可用库存 (K^{min}=%d)', r_prop.Kmin(3)));
-stairs(ax4, t_ms_z, r_prop.inv_vec(idx_zoom, 2), ':',  'Color', st.c_green,  'LineWidth', 1.8, ...
-    'DisplayName', sprintf('计算方一可用库存 (K^{min}=%d)', r_prop.Kmin(2)));
-yline(ax4, hw.pool_slots, '--', 'Color', st.c_red, 'LineWidth', 1.3, ...
-    'DisplayName', sprintf('片上四槽容量上限 K_j = %d', hw.pool_slots));
-st.apply_axes(ax4);
-xlim(ax4, [0, 360]); ylim(ax4, [-0.2, 4.7]);
+stairs(ax4, t_ms_z, r_prop.inv_vec(idx_zoom, 1), '-',  'Color', st.c_blue,   'LineWidth', 1.5, ...
+    'DisplayName', sprintf('协议节点 ({\\it K}^{min}=%d)', r_prop.Kmin(1)));
+stairs(ax4, t_ms_z, r_prop.inv_vec(idx_zoom, 3), '--', 'Color', st.c_orange, 'LineWidth', 1.35, ...
+    'DisplayName', sprintf('计算方二 ({\\it K}^{min}=%d)', r_prop.Kmin(3)));
+stairs(ax4, t_ms_z, r_prop.inv_vec(idx_zoom, 2), ':',  'Color', st.c_green,  'LineWidth', 1.5, ...
+    'DisplayName', sprintf('计算方一 ({\\it K}^{min}=%d)', r_prop.Kmin(2)));
+yline(ax4, hw.pool_slots, '--', 'Color', st.c_red, 'LineWidth', 1.15, ...
+    'DisplayName', sprintf('四槽容量上限 {\\it K}_j = %d', hw.pool_slots));
+st.apply_axes(ax4, 'open');
+xlim(ax4, [0, 360]); ylim(ax4, [-0.15, 4.9]);
 yticks(ax4, 0:4);
-xlabel(ax4, '时间 t (ms)', 'FontSize', st.font_size_label);
+xlabel(ax4, '时间 {\it t} (ms)', 'FontSize', st.font_size_label);
 ylabel(ax4, '可用一次性材料库存 (槽)', 'FontSize', st.font_size_label);
-title(ax4, '(d) 本文前缀前移配置下三节点四槽材料池逐事件库存', 'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'northeast', 'FontSize', 7.8, 'NumColumns', 2);
-
-sgtitle(tl, {'实验2：Simulink/Stateflow 离散事件调度与非线性 2-DOF AMB 闭环联合对照', ...
-    '(*调度延迟由确定性串行链路传输与基于 STM32F103 单算子基元的参数化模型联立驱动)'}, ...
-    'FontName', st.font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
+title(ax4, '(d) 三节点四槽材料池逐事件可用库存', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax4, 'Location', 'north', 'NumColumns', 2), 'clean');
 
 st.save_figure(fig, fig_dir, 'fig2_exp2_closedloop_ablation');
 close(fig);

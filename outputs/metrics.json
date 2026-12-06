@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-06T12:43:31",
+  "timestamp": "2026-12-06T16:06:50",
   "matlab_version": "24.2.0.2712019 (R2024b)",
   "overall_status": "PASS",
   "total_checks": 43,
@@ -304,9 +304,9 @@
     {
       "id": "ARTIFACTS_latex_tables",
       "status": "PASS",
-      "value": 5,
-      "criterion": "== 5 .tex",
-      "detail": "All 5 booktabs LaTeX tables exported cleanly"
+      "value": 6,
+      "criterion": "== 6 .tex",
+      "detail": "All 6 booktabs LaTeX tables & figure_captions.tex exported cleanly"
     }
   ],
   "results": {

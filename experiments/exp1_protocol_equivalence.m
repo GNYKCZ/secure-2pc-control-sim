@@ -189,57 +189,57 @@ fprintf('  Max |pos_2PC - pos_dbl|           = %.3e mm\n', res1.max_pos_diff_vs_
 fprintf('  Prefix peer logical traffic share = %.2f%% (%d B / %d B)\n', ...
     100 * rep6.prefix_logic_fraction, rep6.peer_logic_prefix_bytes, rep6.peer_logic_total_bytes);
 
-%% Publication-Grade Figure 1
+%% Publication-Grade Figure 1 (Noto Serif SC, despined academic style)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [80, 80, 1120, 720], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): Closed-loop trajectories (2PC vs Double Precision)
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 patch(ax1, [sc.fault_k_start*t.Ts, (sc.fault_k_end+1)*t.Ts, (sc.fault_k_end+1)*t.Ts, sc.fault_k_start*t.Ts], ...
-    [-1.2, -1.2, 1.2, 1.2], [0.95, 0.85, 0.85], 'EdgeColor', 'none', 'FaceAlpha', 0.65, ...
-    'DisplayName', 'X轴偏置扰动窗 (-2.5 A)');
-plot(ax1, t_vec, pos_dbl(:, 1), '-',  'Color', st.c_dark, 'LineWidth', 2.2, 'DisplayName', '双精度参考 x(t)');
-plot(ax1, t_vec, pos_2pc(:, 1), '--', 'Color', st.c_blue, 'LineWidth', 1.6, 'DisplayName', 'F_p 分阶段2PC x(t)');
-plot(ax1, t_vec, pos_dbl(:, 2), '-',  'Color', st.c_gray, 'LineWidth', 2.0, 'DisplayName', '双精度参考 y(t)');
-plot(ax1, t_vec, pos_2pc(:, 2), ':',  'Color', st.c_orange, 'LineWidth', 1.8, 'DisplayName', 'F_p 分阶段2PC y(t)');
-st.apply_axes(ax1);
-xlim(ax1, [0, 2.0]); ylim(ax1, [-0.6, 0.6]);
-xlabel(ax1, '时间 t (s)', 'FontSize', st.font_size_label);
+    [-0.75, -0.75, 0.75, 0.75], st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.70, ...
+    'DisplayName', 'X 轴偏置扰动窗 (-2.5 A)');
+plot(ax1, t_vec, pos_dbl(:, 1), '-',  'Color', st.c_dark,   'LineWidth', 1.9, 'DisplayName', '双精度参考 {\it x}({\it t})');
+plot(ax1, t_vec, pos_2pc(:, 1), '--', 'Color', st.c_blue,   'LineWidth', 1.4, 'DisplayName', 'F_{\it p} 分阶段 2PC {\it x}({\it t})');
+plot(ax1, t_vec, pos_dbl(:, 2), '-',  'Color', st.c_gray,   'LineWidth', 1.7, 'DisplayName', '双精度参考 {\it y}({\it t})');
+plot(ax1, t_vec, pos_2pc(:, 2), ':',  'Color', st.c_orange, 'LineWidth', 1.6, 'DisplayName', 'F_{\it p} 分阶段 2PC {\it y}({\it t})');
+st.apply_axes(ax1, 'open');
+xlim(ax1, [0, 2.0]); ylim(ax1, [-0.62, 0.58]);
+xlabel(ax1, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax1, '转子位移 (mm)', 'FontSize', st.font_size_label);
-title(ax1, '(a) F_{2^{191}-19} (Q25) 分阶段 2PC 与双精度闭环轨迹重合', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'northeast', 'FontSize', st.font_size_legend, 'NumColumns', 2);
+title(ax1, '(a) F_{2^{191}-19} (Q25) 分阶段 2PC 与双精度轨迹重合', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax1, 'Location', 'northeast', 'NumColumns', 2), 'clean');
 
 % Panel (b): Zero-LSB Exact Equivalence (Lemma 1) & Protocol 2 Truncation Error
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
-plot(ax2, 0:N-1, int_err_unsplit, 'o-', 'Color', st.c_blue, 'LineWidth', 1.5, 'MarkerSize', 3.5, ...
-    'DisplayName', '分阶段 vs 未切分 2PC 整数误差 (0 LSB)');
-plot(ax2, 0:N-1, int_err_plain, 's--', 'Color', st.c_green, 'LineWidth', 1.3, 'MarkerSize', 3.5, ...
-    'DisplayName', '分阶段 2PC vs 明文协议2参考 (0 LSB)');
-plot(ax2, 0:N-1, trunc_err_lsb, '-', 'Color', st.c_orange, 'LineWidth', 1.4, ...
-    'DisplayName', '协议2单步截断误差 |r''_j - e_j|/2^{25}');
-yline(ax2, 1.0, '--', 'Color', st.c_red, 'LineWidth', 1.3, 'DisplayName', '理论单步截断上界 (1 LSB)');
-st.apply_axes(ax2);
-xlim(ax2, [0, N-1]); ylim(ax2, [-0.08, 1.28]);
-xlabel(ax2, '控制周期 k', 'FontSize', st.font_size_label);
-ylabel(ax2, '误差幅值 (LSB, 1 LSB = 2^{-25})', 'FontSize', st.font_size_label);
-title(ax2, '(b) 引理1零误差代数等价性与协议2截断界核验', 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'northeast', 'FontSize', st.font_size_legend);
+plot(ax2, 0:N-1, int_err_unsplit, 'o-', 'Color', st.c_blue,   'LineWidth', 1.2, 'MarkerSize', 2.8, ...
+    'DisplayName', '分阶段 vs 未切分 (0 LSB)');
+plot(ax2, 0:N-1, int_err_plain,   's--', 'Color', st.c_green, 'LineWidth', 1.1, 'MarkerSize', 2.6, ...
+    'DisplayName', '分阶段 vs 明文 (0 LSB)');
+plot(ax2, 0:N-1, trunc_err_lsb,   '-',  'Color', st.c_orange, 'LineWidth', 1.15, ...
+    'DisplayName', '协议 2 截断误差 |{\it r}''_j-{\it e}_j|/2^{25}');
+yline(ax2, 1.0, '--', 'Color', st.c_red, 'LineWidth', 1.1, 'DisplayName', '理论单步截断界 (1 LSB)');
+st.apply_axes(ax2, 'open');
+xlim(ax2, [0, N-1]); ylim(ax2, [-0.08, 1.48]);
+xlabel(ax2, '控制周期 {\it k}', 'FontSize', st.font_size_label);
+ylabel(ax2, '误差幅值 (LSB)', 'FontSize', st.font_size_label);
+title(ax2, '(b) 引理 1 零误差等价性与协议 2 截断界核验', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax2, 'Location', 'north', 'NumColumns', 2), 'clean');
 
 % Panel (c): Quantization Deviation vs Double Precision (log scale)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
-semilogy(ax3, t_vec, max(u_err_dbl, 1e-12), '-', 'Color', st.c_blue, 'LineWidth', 1.5, ...
-    'DisplayName', '控制请求误差 |u_{2PC} - u_{dbl}| (A)');
-semilogy(ax3, t_vec, max(X_err_dbl, 1e-12), '-', 'Color', st.c_purple, 'LineWidth', 1.5, ...
-    'DisplayName', '提交状态误差 ||X_{2PC} - X_{dbl}||_\infty');
-yline(ax3, 2^(-lf), '--', 'Color', st.c_red, 'LineWidth', 1.3, 'DisplayName', '单步 Q25 分辨率 2^{-25} (\approx 2.98\times10^{-8})');
-st.apply_axes(ax3);
+semilogy(ax3, t_vec, max(u_err_dbl, 1e-12), '-', 'Color', st.c_blue,   'LineWidth', 1.35, ...
+    'DisplayName', '请求误差 |{\it u}_{2PC} - {\it u}_{dbl}| (A)');
+semilogy(ax3, t_vec, max(X_err_dbl, 1e-12), '-', 'Color', st.c_purple, 'LineWidth', 1.35, ...
+    'DisplayName', '状态误差 ||{\it X}_{2PC} - {\it X}_{dbl}||_\infty');
+yline(ax3, 2^(-lf), '--', 'Color', st.c_red, 'LineWidth', 1.1, 'DisplayName', 'Q25 分辨率 2^{-25}');
+st.apply_axes(ax3, 'open');
 set(ax3, 'YScale', 'log');
 xlim(ax3, [0, t_vec(end)]); ylim(ax3, [1e-10, 1e-4]);
-xlabel(ax3, '时间 t (s)', 'FontSize', st.font_size_label);
-ylabel(ax3, '相对双精度偏差 (对数坐标)', 'FontSize', st.font_size_label);
-title(ax3, '(c) Q25 定点 2PC 相对双精度浮点数值偏差', 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'southeast', 'FontSize', st.font_size_legend);
+xlabel(ax3, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
+ylabel(ax3, '相对双精度偏差', 'FontSize', st.font_size_label);
+title(ax3, '(c) Q25 定点 2PC 相对双精度数值偏差', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax3, 'Location', 'southeast'), 'framed');
 
 % Panel (d): Deterministic Protocol Traffic & Field Multiplication Breakdown
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
@@ -248,27 +248,27 @@ post_vals = [rep6.peer_logic_total_bytes - rep6.peer_logic_prefix_bytes, ...
              rep6.peer_phys_total_bytes - rep6.bytes_prefix_dir, ...
              rep6.p1_mul_suffix, rep6.p2_mul_suffix];
 pct_pref = 100 * pref_vals ./ (pref_vals + post_vals);
-b_h = bar(ax4, 1:4, [pct_pref; 100 - pct_pref]', 'stacked', 'BarWidth', 0.55);
-b_h(1).FaceColor = st.c_blue;   b_h(1).DisplayName = '状态前缀 (可前移至采样前)';
-b_h(2).FaceColor = st.c_orange; b_h(2).DisplayName = '采样后在线 (后缀+截断+同步)';
+b_h = bar(ax4, 1:4, [pct_pref; 100 - pct_pref]', 'stacked', 'BarWidth', 0.50, 'EdgeColor', 'none');
+b_h(1).FaceColor = st.c_blue;   b_h(1).DisplayName = '状态前缀 (可前移)';
+b_h(2).FaceColor = st.c_orange; b_h(2).DisplayName = '采样后在线 (后缀+截断)';
 for idx_b = 1:4
-    text(ax4, idx_b, pct_pref(idx_b) * 0.5, sprintf('%.1f%%\n(%d)', pct_pref(idx_b), pref_vals(idx_b)), ...
+    text(ax4, idx_b, pct_pref(idx_b) * 0.54, sprintf('%.1f%%', pct_pref(idx_b)), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-        'Color', 'w', 'FontWeight', 'bold', 'FontName', st.font_name, 'FontSize', 8.5);
+        'Color', 'w', 'FontName', st.font_name, 'FontSize', 7.8);
+    text(ax4, idx_b, pct_pref(idx_b) * 0.38, sprintf('(%d)', pref_vals(idx_b)), ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+        'Color', 'w', 'FontName', st.font_name, 'FontSize', 7.2);
     text(ax4, idx_b, pct_pref(idx_b) + (100 - pct_pref(idx_b)) * 0.5, sprintf('%.1f%%', 100 - pct_pref(idx_b)), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-        'Color', st.c_dark, 'FontWeight', 'bold', 'FontName', st.font_name, 'FontSize', 8.0);
+        'Color', 'w', 'FontName', st.font_name, 'FontSize', 7.3);
 end
-st.apply_axes(ax4);
+st.apply_axes(ax4, 'open');
 xticks(ax4, 1:4);
-xticklabels(ax4, {'对等逻辑 (B)', '物理SPI (B)', 'P1域乘 (次)', 'P2域乘 (次)'});
-ylim(ax4, [0, 120]);
+xticklabels(ax4, {'对等逻辑 (B)', '物理 SPI (B)', 'P1 域乘', 'P2 域乘'});
+ylim(ax4, [0, 122]); yticks(ax4, 0:25:100);
 ylabel(ax4, '阶段占比 (%)', 'FontSize', st.font_size_label);
-title(ax4, '(d) 2-DOF AMB (6\times6, n_w=6) 确定性协议载荷与算术分解', 'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'north', 'Orientation', 'horizontal', 'FontSize', st.font_size_legend);
-
-sgtitle(tl, '实验1：非线性 2-DOF 主动磁轴承 F_{2^{191}-19} 安全两方分阶段协议数值等价性核验', ...
-    'FontName', st.font_name, 'FontSize', 12.5, 'FontWeight', 'bold');
+title(ax4, '(d) 2-DOF AMB (6\times6, {\it n}_w = 6) 确定性载荷分解', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax4, 'Location', 'north', 'Orientation', 'horizontal'), 'clean');
 
 st.save_figure(fig, fig_dir, 'fig1_exp1_protocol_equivalence');
 close(fig);

@@ -81,80 +81,80 @@ fprintf('  Full-period (Delta/Ts=1.00): rho=%.4f (UNSTABLE)\n', r_full.rho);
 fprintf('  Word jump 6 -> 7 at Delta/Ts=%.2f | Prefix bytes: %d -> %d (+%.1f%%) | O(n_w^2) mul: +%.1f%%\n', ...
     jump_ratio, rep6.bytes_prefix_dir, rep7.bytes_prefix_dir, res4.comm_prefix_increase_pct, res4.arith_mul_increase_pct);
 
-%% Publication-Grade Figure 4
+%% Publication-Grade Figure 4 (Noto Serif SC, despined academic style)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [80, 80, 1140, 740], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
-% Panel (a): Spectral radius & equivalent decay rate vs Delta/Ts
+% Panel (a): Spectral radius vs Delta/Ts
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
-patch(ax1, [unstab_ratio, 1.0, 1.0, unstab_ratio], [0.6, 0.6, 1.06, 1.06], ...
-    [0.98, 0.85, 0.85], 'EdgeColor', 'none', 'FaceAlpha', 0.7, 'DisplayName', '线性失稳区 (\rho \geq 1)');
-plot(ax1, ratios, rho_arr, '-', 'Color', st.c_blue, 'LineWidth', 2.0, 'DisplayName', '闭环谱半径 \rho(\Psi)');
-yline(ax1, 1.0, '--', 'Color', st.c_red, 'LineWidth', 1.4, 'DisplayName', '稳定边界 \rho = 1');
+patch(ax1, [unstab_ratio, 1.0, 1.0, unstab_ratio], [0.64, 0.64, 1.06, 1.06], ...
+    st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.72, 'DisplayName', '线性失稳区 (\rho \geq 1)');
+plot(ax1, ratios, rho_arr, '-', 'Color', st.c_blue, 'LineWidth', 1.8, 'DisplayName', '闭环谱半径 \rho(\Psi)');
+yline(ax1, 1.0, '--', 'Color', st.c_red, 'LineWidth', 1.2, 'DisplayName', '稳定边界 \rho = 1');
 plot(ax1, 0.50, r_half.rho, 'o', 'MarkerFaceColor', st.c_green, 'MarkerEdgeColor', st.c_dark, ...
-    'MarkerSize', 7.5, 'DisplayName', sprintf('半周期定相 (\\rho=%.3f)', r_half.rho));
-plot(ax1, 1.00, r_full.rho, 'd', 'MarkerFaceColor', st.c_red, 'MarkerEdgeColor', st.c_dark, ...
-    'MarkerSize', 7.5, 'DisplayName', sprintf('整拍延迟 (\\rho=%.3f)', r_full.rho));
-st.apply_axes(ax1);
-xlim(ax1, [0, 1.0]); ylim(ax1, [0.65, 1.05]);
-xlabel(ax1, '归一化施加相位 \Delta / T_s (T_s = 24 ms)', 'FontSize', st.font_size_label);
+    'MarkerSize', 6.5, 'LineWidth', 0.9, 'DisplayName', sprintf('半周期 (\\rho = %.3f)', r_half.rho));
+plot(ax1, 1.00, r_full.rho, 'd', 'MarkerFaceColor', st.c_red,   'MarkerEdgeColor', st.c_dark, ...
+    'MarkerSize', 6.5, 'LineWidth', 0.9, 'DisplayName', sprintf('整拍 (\\rho = %.3f)', r_full.rho));
+st.apply_axes(ax1, 'open');
+xlim(ax1, [0, 1.02]); ylim(ax1, [0.65, 1.05]);
+xlabel(ax1, '归一化施加相位 \Delta / {\it T}_s ({\it T}_s = 24 ms)', 'FontSize', st.font_size_label);
 ylabel(ax1, '增广闭环谱半径 \rho(\Psi)', 'FontSize', st.font_size_label);
 title(ax1, '(a) 施加相位对闭环稳定裕度的影响', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'northwest', 'FontSize', st.font_size_legend);
+st.style_legend(legend(ax1, 'Location', 'southeast'), 'framed');
 
 % Panel (b): L1 Disturbance Amplification & Full-Horizon Operand Envelope
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 valid = ~isnan(l1_gain_arr);
 yyaxis(ax2, 'left');
-semilogy(ax2, ratios(valid), l1_gain_arr(valid), '-', 'Color', st.c_blue, 'LineWidth', 2.0, ...
-    'DisplayName', '{\it l}_1 扰动放大增益 (\epsilon_a \rightarrow 操作数)');
-ylabel(ax2, '{\it l}_1 扰动放大增益 (对数)', 'FontSize', st.font_size_label);
+semilogy(ax2, ratios(valid), l1_gain_arr(valid), '-', 'Color', st.c_blue, 'LineWidth', 1.8, ...
+    'DisplayName', '{\it l}_1 扰动放大增益 (\epsilon_{\it a} \rightarrow 操作数)');
+ylabel(ax2, '{\it l}_1 扰动放大增益', 'FontSize', st.font_size_label);
 ax2.YColor = st.c_blue;
 set(ax2, 'YScale', 'log');
 ylim(ax2, [8, 420]);
 
 yyaxis(ax2, 'right');
-plot(ax2, ratios(valid), max_op_arr(valid), '--', 'Color', st.c_orange, 'LineWidth', 2.0, ...
-    'DisplayName', '运行期操作数包络上界 max|op|');
-yline(ax2, 4.0, ':', 'Color', st.c_red, 'LineWidth', 1.5, 'DisplayName', '位宽跃迁阈值 2^2 = 4.0 ({\it l}_v: 27\rightarrow28)');
-ylabel(ax2, '操作数幅值包络 B_\xi 上界', 'FontSize', st.font_size_label);
+plot(ax2, ratios(valid), max_op_arr(valid), '--', 'Color', st.c_orange, 'LineWidth', 1.7, ...
+    'DisplayName', '运行期操作数包络 max|op|');
+yline(ax2, 4.0, ':', 'Color', st.c_red, 'LineWidth', 1.25, 'DisplayName', '跃迁阈值 2^2 = 4.0 ({\it l}_v: 27\rightarrow28)');
+ylabel(ax2, '操作数幅值包络 {\it B}_\xi', 'FontSize', st.font_size_label);
 ax2.YColor = st.c_orange;
 ylim(ax2, [1.5, 6.2]);
 
-st.apply_axes(ax2);
+st.apply_axes(ax2, 'boxed');
 xlim(ax2, [0, 1.0]);
-xlabel(ax2, '归一化施加相位 \Delta / T_s', 'FontSize', st.font_size_label);
-title(ax2, '(b) 推迟施加相位引发扰动放大与状态包络抬升', 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'northwest', 'FontSize', st.font_size_legend);
+xlabel(ax2, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size_label);
+title(ax2, '(b) 推迟施加相位引发扰动放大与包络抬升', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax2, 'Location', 'northwest'), 'framed');
 
 % Panel (c): Minimum Modulus Bits & 32-bit Word Count Step (6 -> 7)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 yyaxis(ax3, 'left');
-plot(ax3, ratios(valid), bits_exact(valid), '-', 'Color', st.c_purple, 'LineWidth', 1.8, ...
-    'DisplayName', '式(4) 严格最小位宽 log_2 p_{min}');
-stairs(ax3, ratios(valid), bits_cons(valid), '--', 'Color', st.c_blue, 'LineWidth', 1.8, ...
-    'DisplayName', '保守整数下界 \lfloor log_2 p \rfloor');
-yline(ax3, 190, ':', 'Color', st.c_red, 'LineWidth', 1.5, 'DisplayName', '6字素数上限 \lfloor log_2(2^{191}-19) \rfloor = 190');
+plot(ax3, ratios(valid), bits_exact(valid), '-', 'Color', st.c_purple, 'LineWidth', 1.55, ...
+    'DisplayName', '式(4) 严格最小位宽 log_2{\it p}_{min}');
+stairs(ax3, ratios(valid), bits_cons(valid), '--', 'Color', st.c_blue, 'LineWidth', 1.55, ...
+    'DisplayName', '保守整数下界 \lfloorlog_2{\it p}\rfloor');
+yline(ax3, 190, ':', 'Color', st.c_red, 'LineWidth', 1.2, 'DisplayName', '6 字上限 \lfloorlog_2(2^{191}-19)\rfloor = 190');
 ylabel(ax3, '所需素域模数位宽 (bit)', 'FontSize', st.font_size_label);
 ax3.YColor = st.c_blue;
 ylim(ax3, [186.5, 193.5]);
 
 yyaxis(ax3, 'right');
-stairs(ax3, ratios(valid), nw_arr(valid), '-', 'Color', st.c_red, 'LineWidth', 2.2, ...
-    'DisplayName', '32位伪梅森机器字数 n_w');
-ylabel(ax3, '32位处理器字数 n_w (words)', 'FontSize', st.font_size_label);
+stairs(ax3, ratios(valid), nw_arr(valid), '-', 'Color', st.c_red, 'LineWidth', 1.9, ...
+    'DisplayName', '32 位伪梅森机器字数 {\it n}_w');
+ylabel(ax3, '机器字数 {\it n}_w (words)', 'FontSize', st.font_size_label);
 ax3.YColor = st.c_red;
 ylim(ax3, [5.5, 7.6]);
 yticks(ax3, [6, 7]);
 yticklabels(ax3, {'6 (2^{191}-19)', '7 (2^{223}-235)'});
 
-st.apply_axes(ax3);
+st.apply_axes(ax3, 'boxed');
 xlim(ax3, [0, 1.0]);
-xlabel(ax3, '归一化施加相位 \Delta / T_s', 'FontSize', st.font_size_label);
-title(ax3, sprintf('(c) Q25 (\\kappa=128) 位宽反向校核与字数跃迁 (\\Delta/T_s=%.2f)', jump_ratio), ...
+xlabel(ax3, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size_label);
+title(ax3, sprintf('(c) Q25 (\\kappa=128) 位宽校核与字数跃迁 (\\Delta/{\\it T}_s=%.2f)', jump_ratio), ...
     'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'northwest', 'FontSize', st.font_size_legend);
+st.style_legend(legend(ax3, 'Location', 'northwest'), 'framed');
 
 % Panel (d): Communication Payload & O(n_w^2) Arithmetic Cost Surge (n_w=6 -> 7)
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
@@ -163,31 +163,31 @@ v7 = [rep7.elem_bytes, rep7.bytes_prefix_dir, rep7.material_bytes_per_slot, rep7
 rel6 = 100 * ones(1, 4);
 rel7 = 100 * (v7 ./ v6);
 
-bh = bar(ax4, 1:4, [rel6; rel7]', 'grouped', 'BarWidth', 0.65);
-bh(1).FaceColor = st.c_blue;   bh(1).DisplayName = 'n_w = 6 (2^{191}-19, \Delta/T_s=0.50)';
-bh(2).FaceColor = st.c_red;    bh(2).DisplayName = 'n_w = 7 (2^{223}-235, \Delta/T_s=0.90)';
+bh = bar(ax4, 1:4, [rel6; rel7]', 'grouped', 'BarWidth', 0.60, 'EdgeColor', 'none');
+bh(1).FaceColor = st.c_blue; bh(1).DisplayName = '{\it n}_w = 6 (2^{191}-19, \Delta/{\it T}_s=0.50)';
+bh(2).FaceColor = st.c_red;  bh(2).DisplayName = '{\it n}_w = 7 (2^{223}-235, \Delta/{\it T}_s=0.90)';
 for idx_b = 1:4
     inc = rel7(idx_b) - 100;
     if idx_b < 4
-        lbl = sprintf('+%.1f%%\n(%d\\rightarrow%d)', inc, round(v6(idx_b)), round(v7(idx_b)));
+        lbl2 = sprintf('(%d\\rightarrow%d)', round(v6(idx_b)), round(v7(idx_b)));
     else
-        lbl = sprintf('+%.1f%%\n(%.2f\\rightarrow%.2f)', inc, v6(idx_b), v7(idx_b));
+        lbl2 = sprintf('(%.2f\\rightarrow%.2f)', v6(idx_b), v7(idx_b));
     end
-    text(ax4, idx_b + 0.16, rel7(idx_b) + 3.0, lbl, ...
+    text(ax4, idx_b + 0.16, rel7(idx_b) + 17.0, sprintf('+%.1f%%', inc), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 8.0, 'FontWeight', 'bold', 'Color', st.c_red);
+        'FontName', st.font_name, 'FontSize', 7.3, 'Color', st.c_red);
+    text(ax4, idx_b + 0.16, rel7(idx_b) + 4.0, lbl2, ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+        'FontName', st.font_name, 'FontSize', 6.7, 'Color', st.c_dark);
 end
-st.apply_axes(ax4);
+st.apply_axes(ax4, 'open');
 xticks(ax4, 1:4);
-xticklabels(ax4, {'单元素 (B)', '前缀单向 (B)', '单槽材料 (B)', 'P1算术* (ms)'});
-ylim(ax4, [0, 198]);
-ylabel(ax4, '相对 n_w=6 基准代价 (%)', 'FontSize', st.font_size_label);
-title(ax4, '(d) 字数跳变导致的通信与算术代价反向放大', 'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'north', 'Orientation', 'horizontal', 'FontSize', 7.8);
-
-sgtitle(tl, {'实验4：施加相位 \Delta \rightarrow 扰动放大 \rightarrow 模数字数 n_w 跳变 (6\rightarrow7) 反向耦合闭环', ...
-    '(*算术耗时为基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测)'}, ...
-    'FontName', st.font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
+xticklabels(ax4, {'单元素 (B)', '前缀 (B)', '单槽 (B)', 'P1 算术*'});
+xtickangle(ax4, 0);
+ylim(ax4, [0, 218]);
+ylabel(ax4, '相对 {\it n}_w = 6 基准代价 (%)', 'FontSize', st.font_size_label);
+title(ax4, '(d) 字数跳变导致的通信与算术代价放大*', 'FontSize', st.font_size_title);
+st.style_legend(legend(ax4, 'Location', 'northwest'), 'clean');
 
 st.save_figure(fig, fig_dir, 'fig4_exp4_phase_bitwidth_coupling');
 close(fig);

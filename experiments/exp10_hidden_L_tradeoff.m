@@ -190,81 +190,94 @@ fprintf('  Pre-sample prefix completion @ Ts=24ms: V1=%.2f ms, V2=%.2f ms (feasi
 
 %% Publication-Grade Figure 10 (2x2)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [70, 60, 1160, 740], 'Color', 'w');
-tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('2x2');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): Closed-Loop Equivalence Under X-Axis Fault (V1 vs V2)
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 patch(ax1, [sc.fault_k_start*t.Ts, (sc.fault_k_end+1)*t.Ts, (sc.fault_k_end+1)*t.Ts, sc.fault_k_start*t.Ts], ...
-    [-0.7, -0.7, 0.7, 0.7], [0.96, 0.86, 0.86], 'EdgeColor', 'none', 'FaceAlpha', 0.65, 'DisplayName', 'X轴偏置故障窗 (-2.5 A)');
-plot(ax1, t_vec, pos_v1(:, 1), '-',  'Color', st.c_dark, 'LineWidth', 2.2, 'DisplayName', '变体1 客户端持L (6\times6) x(t)');
-plot(ax1, t_vec, pos_v2(:, 1), '--', 'Color', st.c_blue, 'LineWidth', 1.7, 'DisplayName', '变体2 全隐藏L (6\times8) x(t)');
-plot(ax1, t_vec, pos_v1(:, 2), '-',  'Color', st.c_gray, 'LineWidth', 1.9, 'DisplayName', '变体1 客户端持L y(t)');
-plot(ax1, t_vec, pos_v2(:, 2), ':',  'Color', st.c_orange, 'LineWidth', 1.8, 'DisplayName', '变体2 全隐藏L y(t)');
-st.apply_axes(ax1);
-xlim(ax1, [0, t_vec(end)]); ylim(ax1, [-0.65, 0.55]);
-xlabel(ax1, '时间 t (s)', 'FontSize', st.font_size_label);
+    [-0.7, -0.7, 0.7, 0.7], st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.65, ...
+    'DisplayName', 'X 轴故障窗 (-2.5 A)');
+plot(ax1, t_vec, pos_v1(:, 1), '-',  'Color', st.c_dark,   'LineWidth', st.lw_main + 0.15, ...
+    'DisplayName', '变体 1 持 {\it L} (6\times6) {\it x}');
+plot(ax1, t_vec, pos_v2(:, 1), '--', 'Color', st.c_blue,   'LineWidth', st.lw_main, ...
+    'DisplayName', '变体 2 藏 {\it L} (6\times8) {\it x}');
+plot(ax1, t_vec, pos_v1(:, 2), '-',  'Color', st.c_gray,   'LineWidth', st.lw_main, ...
+    'DisplayName', '变体 1 持 {\it L} {\it y}');
+plot(ax1, t_vec, pos_v2(:, 2), ':',  'Color', st.c_orange, 'LineWidth', st.lw_main + 0.1, ...
+    'DisplayName', '变体 2 藏 {\it L} {\it y}');
+st.apply_axes(ax1, 'open');
+xlim(ax1, [0, t_vec(end)]); ylim(ax1, [-0.65, 0.58]);
+xlabel(ax1, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax1, '转子位移 (mm)', 'FontSize', st.font_size_label);
-title(ax1, sprintf('(a) F_{2^{191}-19} 双变体故障闭环重合 (最大偏差 %.1e mm)', res10.max_pos_diff_v2_vs_v1_mm), ...
-    'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'northeast', 'FontSize', 7.4, 'NumColumns', 2);
+title(ax1, sprintf('(a) {\\it F}_{2^{191}-19} 双变体故障闭环重合 (偏差 %.1e mm)', ...
+    res10.max_pos_diff_v2_vs_v1_mm), 'FontSize', st.font_size_title);
+lgd1 = legend(ax1, 'Location', 'northeast', 'NumColumns', 2);
+st.style_legend(lgd1, 'clean');
 
 % Panel (b): Zero-LSB Verification & Request Deviation Between Variants
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
-semilogy(ax2, t_vec, max(u_diff_v2_v1, 1e-12), '-', 'Color', st.c_blue, 'LineWidth', 1.7, ...
-    'DisplayName', '双变体控制请求差 |u_{V2} - u_{V1}| (A)');
-yline(ax2, 2^(-lf), '--', 'Color', st.c_red, 'LineWidth', 1.3, 'DisplayName', 'Q25 分辨率 2^{-25}');
-st.apply_axes(ax2);
+semilogy(ax2, t_vec, max(u_diff_v2_v1, 1e-12), '-', 'Color', st.c_blue, 'LineWidth', st.lw_main, ...
+    'DisplayName', '双变体控制请求差 |{\it u}_{V2} - {\it u}_{V1}| (A)');
+yline(ax2, 2^(-lf), '--', 'Color', st.c_red, 'LineWidth', st.lw_ref + 0.15, ...
+    'DisplayName', 'Q25 分辨率 2^{-25}');
+st.apply_axes(ax2, 'open');
 set(ax2, 'YScale', 'log');
 xlim(ax2, [0, t_vec(end)]); ylim(ax2, [1e-10, 1e-4]);
-xlabel(ax2, '时间 t (s)', 'FontSize', st.font_size_label);
+xlabel(ax2, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax2, '双变体请求偏差 (A, 对数)', 'FontSize', st.font_size_label);
-title(ax2, sprintf('(b) 回执吸收型全隐藏L (0 LSB) 与基准变体数值一致性'), 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'southeast', 'FontSize', 8.0);
+title(ax2, '(b) 回执吸收全隐藏 {\it L} (0 LSB) 数值一致性', 'FontSize', st.font_size_title);
+lgd2 = legend(ax2, 'Location', 'southeast');
+st.style_legend(lgd2, 'clean');
 
 % Panel (c): Byte & Stage Timing Comparison (Zero Online Suffix Penalty!)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');
 v1_raw = [rep_v1.bytes_suffix_dir, rep_v1.bytes_prefix_dir, rep_v1.b_online_preshift_ms, res10.v1_pref_done_ms];
 v2_raw = [v2_bytes_suff,           v2_bytes_pref,           v2_b_online_ms,              res10.v2_pref_done_ms];
-bh = bar(ax3, 1:4, [100*ones(1,4); 100*(v2_raw./v1_raw)]', 'grouped', 'BarWidth', 0.65);
-bh(1).FaceColor = st.c_blue;   bh(1).DisplayName = '变体1: 客户端持 L (6\times6)';
-bh(2).FaceColor = st.c_purple; bh(2).DisplayName = '变体2: 回执吸收全隐藏 L (6\times8)';
+bh = bar(ax3, 1:4, [100*ones(1,4); 100*(v2_raw./v1_raw)]', 'grouped', 'BarWidth', 0.62);
+bh(1).FaceColor = st.c_blue;   bh(1).EdgeColor = 'none'; bh(1).DisplayName = '变体 1: 持 {\it L} (6\times6)';
+bh(2).FaceColor = st.c_purple; bh(2).EdgeColor = 'none'; bh(2).DisplayName = '变体 2: 藏 {\it L} (6\times8)';
 for idx_b = 1:4
     pct_chg = 100 * (v2_raw(idx_b)/v1_raw(idx_b) - 1);
+    y_bar = 100 * (v2_raw(idx_b)/v1_raw(idx_b));
     if idx_b <= 2
-        lbl = sprintf('%+.1f%%\n(%d\\rightarrow%dB)', pct_chg, round(v1_raw(idx_b)), round(v2_raw(idx_b)));
+        lbl2 = sprintf('(%d\\rightarrow%d B)', round(v1_raw(idx_b)), round(v2_raw(idx_b)));
     else
-        lbl = sprintf('%+.1f%%\n(%.1f\\rightarrow%.1fms)', pct_chg, v1_raw(idx_b), v2_raw(idx_b));
+        lbl2 = sprintf('(%.1f\\rightarrow%.1f ms)', v1_raw(idx_b), v2_raw(idx_b));
     end
-    text(ax3, idx_b + 0.16, 100*(v2_raw(idx_b)/v1_raw(idx_b)) + 3.0, lbl, ...
+    text(ax3, idx_b + 0.16, y_bar + 17.5, sprintf('%+.1f%%', pct_chg), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 7.8, 'FontWeight', 'bold', 'Color', st.c_purple);
+        'FontName', st.font_name, 'FontSize', 7.3, 'Color', st.c_purple);
+    text(ax3, idx_b + 0.16, y_bar + 4.0, lbl2, ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+        'FontName', st.font_name, 'FontSize', 6.6, 'Color', st.c_dark);
 end
-st.apply_axes(ax3);
+st.apply_axes(ax3, 'open');
 xticks(ax3, 1:4);
-xticklabels(ax3, {'在线后缀', '状态前缀', '在线延迟*', '前缀完成时刻*'});
-ylim(ax3, [0, 190]);
-ylabel(ax3, '相对变体1基准 (%)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 隐藏 L 的代价完全隔离在采样前前缀 (在线零惩罚)', 'FontSize', st.font_size_title);
-legend(ax3, 'Location', 'north', 'Orientation', 'horizontal', 'FontSize', 7.8);
+xticklabels(ax3, {'在线后缀', '状态前缀', '在线延迟*', '前缀完成*'});
+ylim(ax3, [0, 212]);
+ylabel(ax3, '相对变体 1 基准 (%)', 'FontSize', st.font_size_label);
+title(ax3, '(c) 隐藏 {\it L} 的代价隔离在采样前前缀 (在线零惩罚)', 'FontSize', st.font_size_title);
+lgd3 = legend(ax3, 'Location', 'north', 'Orientation', 'horizontal');
+st.style_legend(lgd3, 'clean');
 
 % Panel (d): Proposition 1 Feedback Boundary Shift (V1 vs V2)
 ax4 = nexttile(tl, 4); hold(ax4, 'on');
-plot(ax4, Ts_scan, dr_on_both, '-',  'Color', st.c_blue,   'LineWidth', 2.0, 'DisplayName', '下界①: 在线截止 D_u (两变体完全重合)');
-plot(ax4, Ts_scan, dr_fb_v1,   '-',  'Color', st.c_green,  'LineWidth', 2.0, 'DisplayName', '上界②: 变体1 (客户端持L)');
-plot(ax4, Ts_scan, dr_fb_v2,   '--', 'Color', st.c_purple, 'LineWidth', 2.0, 'DisplayName', '上界②: 变体2 (全隐藏L, 收紧约0.08)');
-plot(ax4, 24.0, 0.50, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark, ...
-    'DisplayName', '工作点 (24 ms, 0.50) 两变体均可行');
-st.apply_axes(ax4);
-xlim(ax4, [15, 34]); ylim(ax4, [0.22, 0.85]);
-xlabel(ax4, '采样周期 T_s (ms)', 'FontSize', st.font_size_label);
-ylabel(ax4, '归一化施加相位 \Delta / T_s', 'FontSize', st.font_size_label);
-title(ax4, '(d) 全隐藏 L 对跨周期反馈上界与实时可行域的影响*', 'FontSize', st.font_size_title);
-legend(ax4, 'Location', 'southeast', 'FontSize', 7.6);
-
-sgtitle(tl, {'实验10：隐私等级—实时成本权衡 (客户端持 L vs 回执吸收型全隐藏 L)', ...
-    '(*注：计算耗时为基于 STM32F103 实测单算子基元的参数化模型评估，非新平台板级实测)'}, ...
-    'FontName', st.font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
+plot(ax4, Ts_scan, dr_on_both, '-',  'Color', st.c_blue,   'LineWidth', st.lw_main, ...
+    'DisplayName', '下界①: 在线截止 {\it D}_u (重合)');
+plot(ax4, Ts_scan, dr_fb_v1,   '-',  'Color', st.c_green,  'LineWidth', st.lw_main, ...
+    'DisplayName', '上界②: 变体 1 (持 {\it L})');
+plot(ax4, Ts_scan, dr_fb_v2,   '--', 'Color', st.c_purple, 'LineWidth', st.lw_main, ...
+    'DisplayName', '上界②: 变体 2 (全隐藏 {\it L})');
+plot(ax4, 24.0, 0.50, 'p', 'MarkerSize', 9.5, 'MarkerFaceColor', st.c_amber, 'MarkerEdgeColor', st.c_dark, ...
+    'LineWidth', 0.7, 'DisplayName', '工作点 (24 ms, 0.50) 均可行');
+st.apply_axes(ax4, 'open');
+xlim(ax4, [15, 34]); ylim(ax4, [0.22, 0.98]);
+xlabel(ax4, '采样周期 {\it T}_s (ms)', 'FontSize', st.font_size_label);
+ylabel(ax4, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size_label);
+title(ax4, '(d) 全隐藏 {\it L} 对跨周期反馈上界的影响*', 'FontSize', st.font_size_title);
+lgd4 = legend(ax4, 'Location', 'northwest');
+st.style_legend(lgd4, 'clean');
 
 st.save_figure(fig, fig_dir, 'fig10_exp10_hidden_L_tradeoff');
 close(fig);

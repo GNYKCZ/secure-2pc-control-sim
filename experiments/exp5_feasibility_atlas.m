@@ -140,71 +140,68 @@ fprintf('  AMB (6x6, n_w=6) on T1 (72MHz/500k UART): T_s_min = %.2f ms (preshift
 fprintf('  AMB (6x6, n_w=7) on T1 (word-jump penalty): T_s_min = %.2f ms (exceeds 24 ms? %d)\n', ...
     res5.amb_nw7_Ts_min_T1_ms, res5.amb_nw7_Ts_min_T1_ms > 24.0);
 
-%% Publication-Grade Figure 5
+%% Publication-Grade Figure 5 (1x2, Noto Serif SC, refined academic atlas)
 st = plot_style();
-fig = figure('Visible', 'off', 'Position', [80, 80, 1180, 500], 'Color', 'w');
-tl = tiledlayout(fig, 1, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+fig = st.new_fig('1x2');
+tl = tiledlayout(fig, 1, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
 % Panel (a): (Ts, Delta/Ts) 3-Boundary Joint Feasibility Atlas
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
-% Shade joint feasible region cleanly via contourf
 contourf(ax1, TS, DR, double(feas_joint), [0.5, 1.5], 'LineStyle', 'none', ...
-    'FaceColor', st.c_green, 'FaceAlpha', 0.24, 'DisplayName', '三边界联合可行域');
+    'FaceColor', st.c_green, 'FaceAlpha', 0.22, 'DisplayName', '联合可行域');
 
-plot(ax1, Ts_grid_ms, bound_online_dr, '-', 'Color', st.c_blue, 'LineWidth', 2.2, ...
-    'DisplayName', '边界①: 采样后截止 D_u 下界');
-plot(ax1, Ts_grid_ms, bound_fb_dr, '-', 'Color', st.c_purple, 'LineWidth', 2.2, ...
-    'DisplayName', '边界②: 命题1跨周期反馈上界');
-plot(ax1, Ts_grid_ms, bound_stab_dr, '-', 'Color', st.c_red, 'LineWidth', 2.2, ...
-    'DisplayName', '边界③: 闭环稳定边界 (\rho = 1)');
-plot(ax1, Ts_grid_ms, bound_nw7_dr, '--', 'Color', st.c_orange, 'LineWidth', 1.8, ...
-    'DisplayName', '位宽跃迁界 (n_w: 6 \rightarrow 7)');
+plot(ax1, Ts_grid_ms, bound_online_dr, '-',  'Color', st.c_blue,   'LineWidth', 1.8, ...
+    'DisplayName', '① 在线截止下界');
+plot(ax1, Ts_grid_ms, bound_fb_dr,     '-',  'Color', st.c_purple, 'LineWidth', 1.8, ...
+    'DisplayName', '② 反馈释放上界');
+plot(ax1, Ts_grid_ms, bound_stab_dr,   '-',  'Color', st.c_red,    'LineWidth', 1.8, ...
+    'DisplayName', '③ 稳定界 (\rho=1)');
+plot(ax1, Ts_grid_ms, bound_nw7_dr,    '--', 'Color', st.c_orange, 'LineWidth', 1.5, ...
+    'DisplayName', '跃迁 ({\it n}_w: 6\rightarrow7)');
 
-% Mark nominal operating point (24 ms, 0.50)
-plot(ax1, 24.0, 0.50, 'p', 'MarkerSize', 12, 'MarkerFaceColor', st.c_green, ...
-    'MarkerEdgeColor', st.c_dark, 'LineWidth', 1.2, 'DisplayName', '本文工作点 (24 ms, 0.50)');
+plot(ax1, 24.0, 0.50, 'p', 'MarkerSize', 10.0, 'MarkerFaceColor', st.c_amber, ...
+    'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.9, 'DisplayName', '工作点 (24 ms, 0.50)');
 
-% Clear region labels inside non-overlapping zones
-text(ax1, 24.0, 0.56, '三边界联合可行域', 'FontName', st.font_name, 'FontSize', 9.2, ...
-    'FontWeight', 'bold', 'Color', [0.0, 0.42, 0.30], 'HorizontalAlignment', 'center');
-text(ax1, 28.5, 0.22, '采样后在线超期区', 'FontName', st.font_name, 'FontSize', 8.5, ...
+text(ax1, 26.2, 0.50, '联合可行域', 'FontName', st.font_name, 'FontSize', 7.8, ...
+    'Color', [0.0, 0.42, 0.30], 'HorizontalAlignment', 'center');
+text(ax1, 29.2, 0.20, '采样后在线超期区', 'FontName', st.font_name, 'FontSize', 7.5, ...
     'Color', st.c_blue, 'HorizontalAlignment', 'center');
-text(ax1, 18.2, 0.85, '跨周期反馈超期区', 'FontName', st.font_name, 'FontSize', 8.5, ...
+text(ax1, 18.0, 0.85, '跨周期反馈超期区', 'FontName', st.font_name, 'FontSize', 7.5, ...
     'Color', st.c_purple, 'HorizontalAlignment', 'center');
-text(ax1, 30.6, 0.86, '闭环失稳区', 'FontName', st.font_name, 'FontSize', 8.5, ...
+text(ax1, 30.8, 0.86, '闭环失稳区', 'FontName', st.font_name, 'FontSize', 7.5, ...
     'Color', st.c_red, 'HorizontalAlignment', 'center');
 
-st.apply_axes(ax1);
-xlim(ax1, [14, 34]); ylim(ax1, [0.15, 1.00]);
-xlabel(ax1, '采样周期 T_s (ms)', 'FontSize', st.font_size_label);
-ylabel(ax1, '归一化施加相位 \Delta / T_s', 'FontSize', st.font_size_label);
+st.apply_axes(ax1, 'open');
+xlim(ax1, [14, 34]); ylim(ax1, [0.12, 1.02]);
+xlabel(ax1, '采样周期 {\it T}_s (ms)', 'FontSize', st.font_size_label);
+ylabel(ax1, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size_label);
 title(ax1, '(a) 2-DOF AMB 三边界跨层实时—控制联合可行域*', 'FontSize', st.font_size_title);
-legend(ax1, 'Location', 'southwest', 'FontSize', 7.8);
+lgd1 = legend(ax1, 'Location', 'southwest');
+st.style_legend(lgd1, 'framed');
+lgd1.FontSize = 6.7;
 
 % Panel (b): Cross-Platform Parameterized Minimum Feasible Period T_s_min
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
 bh = bar(ax2, 1:n_dims, [Ts_min_post(:, 1), Ts_min_preshift(:, 1), Ts_min_preshift(:, 2), Ts_min_preshift(:, 3)], ...
-    'grouped', 'BarWidth', 0.78);
-bh(1).FaceColor = st.c_red;    bh(1).DisplayName = 'T1 前缀后置 (72MHz/500k)*';
-bh(2).FaceColor = st.c_blue;   bh(2).DisplayName = 'T1 前缀前移 (72MHz/500k)*';
-bh(3).FaceColor = st.c_orange; bh(3).DisplayName = 'T2 前缀前移 (72MHz/1M)*';
-bh(4).FaceColor = st.c_green;  bh(4).DisplayName = 'T3 前缀前移 (168MHz/2M)*';
+    'grouped', 'BarWidth', 0.76, 'EdgeColor', 'none');
+bh(1).FaceColor = st.c_red;    bh(1).DisplayName = 'T1 后置 (72M/500k)*';
+bh(2).FaceColor = st.c_blue;   bh(2).DisplayName = 'T1 前移 (72M/500k)*';
+bh(3).FaceColor = st.c_orange; bh(3).DisplayName = 'T2 前移 (72M/1M)*';
+bh(4).FaceColor = st.c_green;  bh(4).DisplayName = 'T3 前移 (168M/2M)*';
 
-yline(ax2, 24.0, '--', 'Color', st.c_dark, 'LineWidth', 1.3, 'DisplayName', '2-DOF AMB 基准周期 T_s = 24 ms');
-yline(ax2, 20.0, ':',  'Color', st.c_gray, 'LineWidth', 1.3, 'DisplayName', 'IP570 / 伺服周期 T_s = 20 ms');
+yline(ax2, 24.0, '--', 'Color', st.c_dark, 'LineWidth', 1.15, 'DisplayName', 'AMB 基准 (24 ms)');
+yline(ax2, 20.0, ':',  'Color', st.c_gray, 'LineWidth', 1.15, 'DisplayName', 'IP570/伺服 (20 ms)');
 
-st.apply_axes(ax2);
+st.apply_axes(ax2, 'open');
 xticks(ax2, 1:n_dims);
 xticklabels(ax2, dim_cases(:, 5));
-xtickangle(ax2, 15);
-ylim(ax2, [0, 56]);
-ylabel(ax2, '半周期定相最小可行周期 T_s^{min} (ms)', 'FontSize', st.font_size_label);
+xtickangle(ax2, 14);
+ylim(ax2, [0, 58]);
+ylabel(ax2, '半周期最小可行周期 {\it T}_s^{min} (ms)', 'FontSize', st.font_size_label);
 title(ax2, '(b) 跨维度与跨受限端侧资源等级最小可行周期*', 'FontSize', st.font_size_title);
-legend(ax2, 'Location', 'northwest', 'FontSize', 7.8, 'NumColumns', 2);
-
-sgtitle(tl, {'实验5：跨层实时—控制联合可行域与跨端侧平台参数化评估图谱', ...
-    '(*注：计算耗时为基于 STM32F103 实测单算子基元的参数化模型外推，非新平台板级实测)'}, ...
-    'FontName', st.font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
+lgd2 = legend(ax2, 'Location', 'northwest', 'NumColumns', 2);
+st.style_legend(lgd2, 'clean');
+lgd2.FontSize = 6.9;
 
 st.save_figure(fig, fig_dir, 'fig5_exp5_feasibility_atlas');
 close(fig);

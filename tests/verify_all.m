@@ -253,14 +253,15 @@ add_check('ARTIFACTS_figures_exported', missing_figs == 0, numel(expected_figs) 
 if isfield(results, 'exp12')
     tbl_dir = fullfile(root_dir, 'outputs', 'tables');
     exp_tbls = {'tab1_amb_ablation.tex', 'tab2_feedback_roa_fault.tex', ...
-        'tab3_phase_bitwidth_coupling.tex', 'tab4_hidden_L_and_tiers.tex', 'tab5_cross_plant_summary.tex'};
+        'tab3_phase_bitwidth_coupling.tex', 'tab4_hidden_L_and_tiers.tex', ...
+        'tab5_cross_plant_summary.tex', 'figure_captions.tex'};
     missing_tbls = 0;
     for i = 1:numel(exp_tbls)
         if ~exist(fullfile(tbl_dir, exp_tbls{i}), 'file'), missing_tbls = missing_tbls + 1; end
     end
     add_check('ARTIFACTS_latex_tables', missing_tbls == 0, numel(exp_tbls) - missing_tbls, ...
         sprintf('== %d .tex', numel(exp_tbls)), ...
-        sprintf('All %d booktabs LaTeX tables exported cleanly', numel(exp_tbls)));
+        sprintf('All %d booktabs LaTeX tables & figure_captions.tex exported cleanly', numel(exp_tbls)));
 end
 
 %% Summarize and Write outputs/metrics.json
