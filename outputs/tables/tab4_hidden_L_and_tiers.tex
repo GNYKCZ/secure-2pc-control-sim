@@ -1,0 +1,16 @@
+% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{客户端持 $L$ 与回执吸收型全隐藏 $L$ 变体的隐私—实时代价对照（2-DOF AMB，$n_w=6$）$^*$}
+  \label{tab:sim-hidden-L}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    协议实现变体 & 主矩阵维度 & 2PC 等价误差 & 前缀单向 (B) & 在线延迟$^*$ (ms) & 前缀就绪$^*$ (ms) \\
+    \midrule
+    变体1：客户端持 $L$（式 2） & $6\times 6$ & 0 LSB & 971 & 8.05 & 20.14 ($\le 24$) \\
+    变体2：回执吸收全隐藏 $L$ & $6\times 8$ & 0 LSB & 1307 ($+34.6\%$) & 8.05 ($+0.0\%$) & 21.73 ($\le 24$) \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\footnotesize{$^*$跨端侧参数化最小可行周期：AMB ($n_w=6$) 在 T1 级后置需 $30.71\,\mathrm{ms}$、前移降至 $18.10\,\mathrm{ms}$，在 T3 (168\,MHz/2\,Mbaud) 降至 $7.79\,\mathrm{ms}$（均基于 STM32F103 单算子基元外推，非板级实测）。}
+\end{table}

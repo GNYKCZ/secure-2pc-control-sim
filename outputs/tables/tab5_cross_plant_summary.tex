@@ -1,0 +1,16 @@
+% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{跨对象泛化验证汇总：物理倒立摆实测基线、非线性 2-DOF 磁轴承与双惯量柔性伺服}
+  \label{tab:sim-cross-plant}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    对象与规模 & $T_s/\Delta/D_u$ (ms) & 前缀占比 & 2PC 误差 & 半周期 vs 整拍收益 \\
+    \midrule
+    IP570 倒立摆实机（$4\times5$，$n_w=8$） & 20 / 10 / 9 & $84.3\%$ & 0 LSB & 整定时间 $39.5\to 1.36\,\mathrm{s}$ \\
+    2-DOF 磁轴承仿真（$6\times6$，$n_w=6$） & 24 / 12 / 11 & $88.72\%$ & 0 LSB & RMS 降低 $128.6\times$，摄动稳定域 $84\%$ \\
+    双惯量柔性伺服仿真（$5\times5$，$n_w=6$） & 20 / 10 / 9 & $87.66\%$ & 0 LSB & 负载扭振 RMS 降低 $948.1\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}

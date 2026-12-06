@@ -1,0 +1,17 @@
+% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{施加相位 $\Delta/T_s$ 经扰动放大向素域位宽与机器字数 $n_w$ 的反向耦合（Q25，$\kappa=128$）$^*$}
+  \label{tab:sim-phase-bitwidth}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    施加相位工况 & $\rho(\Psi)$ & $\ell_1$ 增益 & $B_u$ (A) & $\lfloor\log_2 p\rfloor$ 下界 & 字数 $n_w$（素数） & P1 算术$^*$ (ms) \\
+    \midrule
+    半周期定相 ($\Delta/T_s=0.50$) & 0.8370 & 17.5 & 0.555 & 190 & 6 ($2^{191}-19$) & 3.10 \\
+    迟滞施加 ($\Delta/T_s=0.90$) & 0.9868 & 92.4 & 0.602 & 191 & 7 ($2^{223}-235$) & 4.11 \\
+    整拍延迟 ($\Delta/T_s=1.00$) & 1.0158 & $\infty$ & 失稳 & --- & --- & --- \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\footnotesize{$^*$字数在 $\Delta/T_s=0.82$ 处由 $6\to 7$ 跳变，前缀单向字节增幅 $+16.5\%$，$O(n_w^2)$ 域乘增幅 $+36.1\%$；算术耗时为基于 STM32F103 单算子基元参数化评估。}
+\end{table}

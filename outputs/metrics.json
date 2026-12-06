@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-06T12:18:07",
+  "timestamp": "2026-12-06T12:43:31",
   "matlab_version": "24.2.0.2712019 (R2024b)",
   "overall_status": "PASS",
-  "total_checks": 31,
-  "passed_checks": 31,
+  "total_checks": 43,
+  "passed_checks": 43,
   "failed_checks": 0,
   "provenance_note": "Deterministic protocol bytes/ops/serial bounds follow exact paper formulas; compute timing extrapolations are parameterized model evaluations based on measured STM32F103C8T6 single-op primitives (NOT new board-level hardware measurements).",
   "checks": [
@@ -12,7 +12,7 @@
       "status": "PASS",
       "value": 0,
       "criterion": "== 0",
-      "detail": "Zero MATLAB syntax errors across 19 files (warnings=0)"
+      "detail": "Zero MATLAB syntax errors across 26 files (warnings=0)"
     },
     {
       "id": "E1_beaver_correlated",
@@ -218,11 +218,95 @@
       "detail": "Servo Simulink: post-sample 0% on-time (aborted=1); proposed 100% (max 6.51 ms)"
     },
     {
+      "id": "E7_prop1_two_regime_fit",
+      "status": "PASS",
+      "value": 0.97897349510449172,
+      "criterion": "slope~1.0, err<0.08ms",
+      "detail": "Prop 1 two-regime verified: plateau span 0.0000 ms, ramp slope 0.9790, max err 0.0324 ms"
+    },
+    {
+      "id": "E7_prop1_breach_crashes",
+      "status": "PASS",
+      "value": 10.5,
+      "criterion": "breach -> crash",
+      "detail": "Feedback breach past delta_max=10.14 ms triggers crash starting at 10.5 ms"
+    },
+    {
+      "id": "E8_roa_global_expansion",
+      "status": "PASS",
+      "value": 2.0268199233716473,
+      "criterion": "> 1.3x & match",
+      "detail": "2D ROA expands 2.03x (FB ON 84.6% vs OFF 41.8%), Simulink spot-check matched"
+    },
+    {
+      "id": "E8_fault_envelope_expansion",
+      "status": "PASS",
+      "value": 1.4130434782608694,
+      "criterion": "> 1.3x area",
+      "detail": "2D X-fault recovery envelope expands 1.41x (FB ON 100.0% vs OFF 70.8%)"
+    },
+    {
+      "id": "E9_ablation_latch_isolation",
+      "status": "PASS",
+      "value": 21.687384525646504,
+      "criterion": "D>1um, F==0",
+      "detail": "Under +/-1.2ms jitter: No-latch dev=21.7 um vs Latch=0.0e+00 um; prefix margin=3.86 ms"
+    },
+    {
+      "id": "E10_hidden_L_zero_lsb",
+      "status": "PASS",
+      "value": 0,
+      "criterion": "0 LSB & <1e-4mm",
+      "detail": "Hidden-L (6x8) matches plaintext 0 LSB & V1 trajectory within 2.96e-07 mm"
+    },
+    {
+      "id": "E10_hidden_L_zero_online_pen",
+      "status": "PASS",
+      "value": 21.729623958333335,
+      "criterion": "0% online pen, <=24ms",
+      "detail": "Hidden-L incurs 0% online penalty (8.05 ms) and completes prefix at 21.73 ms <= 24 ms"
+    },
+    {
+      "id": "E11_q25_pareto_knee",
+      "status": "PASS",
+      "value": 260.691696399181,
+      "criterion": "Q25=6w, Q28=7w, >100x",
+      "detail": "Q25@k128 hits 6-word knee (261x more accurate than Q16@6w; Q28 jumps to 7w)"
+    },
+    {
+      "id": "E11_pool_tightness_eq9",
+      "status": "PASS",
+      "value": 3,
+      "criterion": "K=1,2 fail; K=3,4 pass",
+      "detail": "Eq. inventory tightness verified in Simulink: K_j=1,2 abort/crash; K_j=3,4 100% on-time"
+    },
+    {
+      "id": "E12_param_robustness_margin",
+      "status": "PASS",
+      "value": 83.93021120293848,
+      "criterion": ">=80% & >>late>>full",
+      "detail": "Half-period stabilizes 83.9% of (Omega_g, dk_x) box vs Late 56.6% and Full 26.8%"
+    },
+    {
+      "id": "E12_skew_robustness_3ms",
+      "status": "PASS",
+      "value": 0.0079815160101408371,
+      "criterion": "0 crashes & <0.02mm",
+      "detail": "Half-period survives 0..3.0 ms Y-skew with max RMS 0.0080 mm (4x IP570 skew)"
+    },
+    {
       "id": "ARTIFACTS_figures_exported",
       "status": "PASS",
-      "value": 6,
-      "criterion": "== 6 pairs",
-      "detail": "All 6 PNG+PDF figure pairs exported cleanly"
+      "value": 12,
+      "criterion": "== 12 pairs",
+      "detail": "All 12 PNG+PDF figure pairs exported cleanly"
+    },
+    {
+      "id": "ARTIFACTS_latex_tables",
+      "status": "PASS",
+      "value": 5,
+      "criterion": "== 5 .tex",
+      "detail": "All 5 booktabs LaTeX tables exported cleanly"
     }
   ],
   "results": {
@@ -396,6 +480,268 @@
       "rms_ratio_full_vs_half": 948.128339079622,
       "prop_ontime_rate": 1,
       "prop_max_lat_ms": 6.511493733081898
+    },
+    "exp7": {
+      "b_online_ms": 8.0505635416666674,
+      "Lambda_fb_ms": 12.459165625,
+      "delta_knee_ms": 7.1913979166666682,
+      "h_knee_ms": 19.591397916666669,
+      "delta_max_ms": 10.140834374999999,
+      "h_max_ms": 22.540834375,
+      "max_pred_err_ms": 0.03235816601424446,
+      "plateau_span_ms": 0,
+      "ramp_slope": 0.97897349510449172,
+      "n_feasible_pts": 21,
+      "n_breach_crashed_pts": 4,
+      "breach_first_delta_ms": 10.5
+    },
+    "exp8": {
+      "roa_grid_size": 25,
+      "roa_on_pct": 84.64,
+      "roa_off_pct": 41.760000000000005,
+      "roa_expansion_ratio": 2.0268199233716473,
+      "simulink_spotcheck_match": true,
+      "fault_on_pct": 100,
+      "fault_off_pct": 70.769230769230774,
+      "fault_expansion_ratio": 1.4130434782608694
+    },
+    "exp9": {
+      "cfgA_longdiv_total_ms": 128.71273357362483,
+      "cfgB_post_total_ms": 14.354901736111113,
+      "cfgC_full_rho": 1.0157766779205601,
+      "cfgD_nolatch_jitter_dev_mm": 0.021687384525646503,
+      "cfgF_latch_jitter_dev_mm": 0,
+      "jitter_suppression_valid": true,
+      "prefix_done_before_next_sample_ms": 20.143227083333333,
+      "pre_sample_margin_ms": 3.8567729166666673,
+      "provenance_note": "Parameterized timing evaluation extrapolated from measured STM32F103C8T6 single-operator primitives (NOT new board-level hardware measurement)."
+    },
+    "exp10": {
+      "v2_max_int_err_plain": 0,
+      "max_u_diff_v2_vs_v1_A": 1.0304050288567623E-6,
+      "max_pos_diff_v2_vs_v1_mm": 2.9558321816558486E-7,
+      "v1_prefix_bytes": 971,
+      "v2_prefix_bytes": 1307,
+      "prefix_bytes_increase_pct": 34.60350154479918,
+      "v1_prefix_logic_frac": 0.88716308816811329,
+      "v2_prefix_logic_frac": 0.9136665501572877,
+      "v1_b_online_ms": 8.0505635416666674,
+      "v2_b_online_ms": 8.0505635416666674,
+      "v1_pref_done_ms": 20.143227083333333,
+      "v2_pref_done_ms": 21.729623958333335,
+      "v2_nominal_feasible": true
+    },
+    "exp11": {
+      "lf_vec": [
+        16,
+        18,
+        20,
+        22,
+        25,
+        28
+      ],
+      "kappa_vec": [
+        40,
+        80,
+        128
+      ],
+      "quant_u_err": [
+        0.00019989182576707343,
+        9.3644142970639166E-5,
+        2.3965454280960863E-5,
+        2.0736672233789832E-6,
+        7.6677480920217533E-7,
+        7.190608364293638E-8
+      ],
+      "quant_pos_err": [
+        5.6843613171200444E-5,
+        3.0867294675072932E-5,
+        9.2341811324461731E-6,
+        8.0616350569932826E-7,
+        2.6001383709312043E-7,
+        2.6202736043423602E-8
+      ],
+      "nw_mat": [
+        [
+          3,
+          4,
+          6
+        ],
+        [
+          3,
+          5,
+          6
+        ],
+        [
+          3,
+          5,
+          6
+        ],
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          4,
+          5,
+          7
+        ]
+      ],
+      "bits_mat": [
+        [
+          84,
+          124,
+          172
+        ],
+        [
+          88,
+          128,
+          176
+        ],
+        [
+          92,
+          132,
+          180
+        ],
+        [
+          96,
+          136,
+          184
+        ],
+        [
+          102,
+          142,
+          190
+        ],
+        [
+          108,
+          148,
+          196
+        ]
+      ],
+      "margin_mat": [
+        [
+          4.75702578125,
+          4.2024069444444434,
+          2.9494364583333326
+        ],
+        [
+          4.75702578125,
+          3.599877170138889,
+          2.9494364583333326
+        ],
+        [
+          4.75702578125,
+          3.599877170138889,
+          2.9494364583333326
+        ],
+        [
+          4.2024069444444434,
+          3.599877170138889,
+          2.9494364583333326
+        ],
+        [
+          4.2024069444444434,
+          3.599877170138889,
+          2.9494364583333326
+        ],
+        [
+          4.2024069444444434,
+          3.599877170138889,
+          2.2510848090277769
+        ]
+      ],
+      "Ts_min_mat": [
+        [
+          14.4859484375,
+          15.595186111111113,
+          18.101127083333335
+        ],
+        [
+          14.4859484375,
+          16.800245659722222,
+          18.101127083333335
+        ],
+        [
+          14.4859484375,
+          16.800245659722222,
+          18.101127083333335
+        ],
+        [
+          15.595186111111113,
+          16.800245659722222,
+          18.101127083333335
+        ],
+        [
+          15.595186111111113,
+          16.800245659722222,
+          18.101127083333335
+        ],
+        [
+          15.595186111111113,
+          16.800245659722222,
+          19.497830381944446
+        ]
+      ],
+      "cum_tvd_4096_log2": [
+        -26,
+        -66,
+        -114
+      ],
+      "q25_vs_q16_accuracy_gain": 260.691696399181,
+      "q25_k128_nw": 6,
+      "q28_k128_nw": 7,
+      "pool_K_vec": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pool_crashed": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "pool_aborted": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "pool_ontime": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "pool_tightness_verified": true
+    },
+    "exp12": {
+      "stab_area_half_pct": 83.93021120293848,
+      "stab_area_late_pct": 56.56565656565656,
+      "stab_area_full_pct": 26.813590449954088,
+      "max_rho_half_grid": 1.048274618981798,
+      "skew_vec_ms": [
+        0,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2,
+        2.5,
+        3
+      ],
+      "skew_half_all_survived": true,
+      "skew_half_max_rms_mm": 0.0079815160101408371,
+      "skew_late_max_rms_mm": 0.015830468089392462,
+      "skew_full_mean_rms_mm": 0.693830622949718
     }
   }
 }

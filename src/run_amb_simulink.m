@@ -35,8 +35,13 @@ fault_enable  = get_opt(opts, 'fault_enable', 0);
 noise_std     = get_opt(opts, 'noise_std', sc.noise_std_mm);
 noise_seed    = get_opt(opts, 'noise_seed', 1001);
 skew_y_s      = get_opt(opts, 'skew_y_s', 0.0);
-jitter_amp_ms = get_opt(opts, 'jitter_amp_ms', 0.5 * hw.jitter_range_us * 1e-3);
-jitter_seed   = get_opt(opts, 'jitter_seed', 42);
+jitter_amp_ms   = get_opt(opts, 'jitter_amp_ms', 0.5 * hw.jitter_range_us * 1e-3);
+jitter_seed     = get_opt(opts, 'jitter_seed', 42);
+rcpt_delay_ms   = get_opt(opts, 'rcpt_delay_ms', hw.receipt_delay_after_latch_ms);
+pool_slots      = get_opt(opts, 'pool_slots', hw.pool_slots);
+phasic_latch_en = get_opt(opts, 'phasic_latch_en', 1);
+online_pre_ms   = get_opt(opts, 'online_pre_ms', rep.b_online_preshift_ms);
+Lambda_fb_ms    = get_opt(opts, 'Lambda_fb_ms', rep.Lambda_fb_to_O_next_ms);
 
 model_name = 'amb_secure_2pc_closedloop';
 if ~bdIsLoaded(model_name)
@@ -62,15 +67,16 @@ vars = {
     'sim_L',                c.L;
     'sim_i_max',            p.i_max;
     'sim_lf',               cfg.fp.lf;
-    'sim_t_online_pre_ms',  rep.b_online_preshift_ms;
+    'sim_t_online_pre_ms',  online_pre_ms;
     'sim_t_online_post_ms', rep.t_online_post_ms;
     'sim_t_online_sync_ms', rep.t_online_sync_ms;
-    'sim_Lambda_fb_ms',     rep.Lambda_fb_to_O_next_ms;
-    'sim_rcpt_delay_ms',    hw.receipt_delay_after_latch_ms;
+    'sim_Lambda_fb_ms',     Lambda_fb_ms;
+    'sim_rcpt_delay_ms',    rcpt_delay_ms;
     'sim_jitter_amp_ms',    jitter_amp_ms;
     'sim_jitter_seed',      jitter_seed;
     'sim_max_consec_miss',  t.max_consec_miss;
-    'sim_pool_slots',       hw.pool_slots;
+    'sim_pool_slots',       pool_slots;
+    'sim_phasic_latch_en',  double(phasic_latch_en);
     'sim_fault_enable',     double(fault_enable);
     'sim_fault_k1',         sc.fault_k_start;
     'sim_fault_k2',         sc.fault_k_end;

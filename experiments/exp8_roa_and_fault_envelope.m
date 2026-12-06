@@ -1,0 +1,272 @@
+function res8 = exp8_roa_and_fault_envelope(cfg, fig_dir)
+%EXP8_ROA_AND_FAULT_ENVELOPE Exp 8: Global 2D Region of Attraction (ROA) under
+%   current saturation and 2D Single-Axis Bias Fault Tolerance Envelope
+%   comparing Feedback Correction ON vs OFF.
+%
+%   Proves that feedback correction L*(a_k - u_k) globally enlarges the
+%   nonlinear recovery domain and cross-axis fault tolerance envelope (rather
+%   than cherry-picking single initial states), with Simulink spot-checks.
+
+fprintf('\n=== [Exp 8] 2D Saturation Region of Attraction (ROA) & Fault Tolerance Envelope ===\n');
+p = cfg.plant; t = cfg.timing; fp = cfg.fp; sc = cfg.scenario;
+rep = protocol_analytics(p.nx, p.nm, p.nu, fp.nw_nominal, cfg.hw, t.Ts, t.Delta, t.Du);
+
+%% Part A: 2D Initial Displacement ROA Scan (25 x 25 = 625 grid points)
+n_g = 25;
+x_lin = linspace(-2.4, 2.4, n_g);
+[XG, YG] = meshgrid(x_lin, x_lin);
+X0_grid = [XG(:)'; zeros(1, n_g^2); YG(:)'; zeros(1, n_g^2)];
+
+[surv_on,  ~,  ~]      = sim_amb_batch(X0_grid, true,  false, 0, 0, cfg, 60);
+[surv_off, tcr_off, ~] = sim_amb_batch(X0_grid, false, false, 0, 0, cfg, 60);
+
+ROA_on  = reshape(surv_on,  n_g, n_g);
+ROA_off = reshape(surv_off, n_g, n_g);
+TCR_off = reshape(tcr_off * 1e3, n_g, n_g);
+
+roa_on_pct  = 100.0 * mean(surv_on);
+roa_off_pct = 100.0 * mean(surv_off);
+roa_expansion_ratio = roa_on_pct / max(roa_off_pct, 1e-6);
+
+% Cross-check 2 key interior/boundary points directly in compiled Simulink
+chk_on  = run_amb_simulink(cfg, rep, struct('mode', 4, 'Tstop', 1.44, 'x0', sc.x0_saturation, 'X0', sc.x0_saturation, 'fb_enable', 1, 'noise_std', 0, 'jitter_amp_ms', 0));
+chk_off = run_amb_simulink(cfg, rep, struct('mode', 4, 'Tstop', 1.44, 'x0', sc.x0_saturation, 'X0', sc.x0_saturation, 'fb_enable', 0, 'noise_std', 0, 'jitter_amp_ms', 0));
+[b_on, ~, ~]  = sim_amb_batch(sc.x0_saturation, true,  false, 0, 0, cfg, 60);
+[b_off, ~, ~] = sim_amb_batch(sc.x0_saturation, false, false, 0, 0, cfg, 60);
+simulink_roa_match = ((~chk_on.has_crashed) == b_on) && ((~chk_off.has_crashed) == b_off);
+
+%% Part B: 2D Single-Axis X-Bias Fault Tolerance Envelope (13 biases x 10 durations = 130 pts)
+bias_vec = linspace(0.5, 3.5, 13);   % Fault magnitude |bias_x| [A]
+dur_vec  = 1:10;                     % Fault duration [cycles]
+[BG, DG] = meshgrid(bias_vec, dur_vec);
+n_f = numel(BG);
+surv_f_on  = false(n_f, 1);
+surv_f_off = false(n_f, 1);
+peaky_on   = zeros(n_f, 1);
+peaky_off  = zeros(n_f, 1);
+
+for d_idx = 1:numel(dur_vec)
+    dur_k = dur_vec(d_idx);
+    X0_f = repmat(sc.x0_fault, 1, numel(bias_vec));
+    [s1, ~, py1] = sim_amb_batch(X0_f, true,  true, -bias_vec, dur_k, cfg, 90);
+    [s0, ~, py0] = sim_amb_batch(X0_f, false, true, -bias_vec, dur_k, cfg, 90);
+    row_inds = sub2ind(size(BG), repmat(d_idx, 1, numel(bias_vec)), 1:numel(bias_vec));
+    surv_f_on(row_inds)  = s1;
+    surv_f_off(row_inds) = s0;
+    peaky_on(row_inds)   = py1;
+    peaky_off(row_inds)  = py0;
+end
+
+F_on  = reshape(surv_f_on,  size(BG));
+F_off = reshape(surv_f_off, size(BG));
+PY_off = reshape(peaky_off, size(BG));
+
+fault_on_pct  = 100.0 * mean(surv_f_on);
+fault_off_pct = 100.0 * mean(surv_f_off);
+fault_expansion_ratio = fault_on_pct / max(fault_off_pct, 1e-6);
+
+res8 = struct();
+res8.roa_grid_size = n_g;
+res8.roa_on_pct = roa_on_pct;
+res8.roa_off_pct = roa_off_pct;
+res8.roa_expansion_ratio = roa_expansion_ratio;
+res8.simulink_spotcheck_match = simulink_roa_match;
+res8.fault_on_pct = fault_on_pct;
+res8.fault_off_pct = fault_off_pct;
+res8.fault_expansion_ratio = fault_expansion_ratio;
+
+fprintf('  2D ROA ([-2.4, 2.4]^2 mm, %dx%d): FB ON = %.1f%% vs FB OFF = %.1f%% (%.2fx area)\n', ...
+    n_g, n_g, roa_on_pct, roa_off_pct, roa_expansion_ratio);
+fprintf('  2D X-Fault Envelope (0.5-3.5 A x 1-10 cyc): FB ON = %.1f%% vs FB OFF = %.1f%% (%.2fx area)\n', ...
+    fault_on_pct, fault_off_pct, fault_expansion_ratio);
+fprintf('  Simulink spot-check agreement = %d\n', simulink_roa_match);
+
+%% Publication-Grade Figure 8 (2x2)
+st = plot_style();
+fig = figure('Visible', 'off', 'Position', [70, 60, 1180, 760], 'Color', 'w');
+tl = tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
+
+% Panel (a): 2D ROA Comparison Contour (FB ON vs FB OFF)
+ax1 = nexttile(tl, 1); hold(ax1, 'on');
+if all(ROA_on(:))
+    patch(ax1, [-2.4, 2.4, 2.4, -2.4], [-2.4, -2.4, 2.4, 2.4], st.c_blue, ...
+        'FaceAlpha', 0.22, 'EdgeColor', st.c_blue, 'LineWidth', 1.8, ...
+        'DisplayName', sprintf('开启反馈校正安全域 (%.1f%%)', roa_on_pct));
+else
+    contourf(ax1, XG, YG, double(ROA_on), [0.5, 1.5], 'LineColor', st.c_blue, 'LineWidth', 1.8, ...
+        'FaceColor', st.c_blue, 'FaceAlpha', 0.22, 'DisplayName', sprintf('开启反馈校正安全域 (%.1f%%)', roa_on_pct));
+end
+contourf(ax1, XG, YG, double(ROA_off), [0.5, 1.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', 2.0, ...
+    'FaceColor', st.c_red, 'FaceAlpha', 0.25, 'DisplayName', sprintf('关闭反馈校正安全域 (%.1f%%)', roa_off_pct));
+rectangle(ax1, 'Position', [-2.5, -2.5, 5.0, 5.0], 'EdgeColor', st.c_dark, 'LineStyle', ':', 'LineWidth', 1.2);
+plot(ax1, 1.8, 0.9, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark, ...
+    'DisplayName', '实验3饱和测试点 (1.8, 0.9) mm');
+st.apply_axes(ax1);
+axis(ax1, 'equal'); xlim(ax1, [-2.58, 2.58]); ylim(ax1, [-2.58, 2.58]);
+xlabel(ax1, '初始 X 偏移 x_0 (mm)', 'FontSize', st.font_size_label);
+ylabel(ax1, '初始 Y 偏移 y_0 (mm)', 'FontSize', st.font_size_label);
+title(ax1, sprintf('(a) 二维饱和吸引域 ROA 对比 (面积扩大 %.2f 倍)', roa_expansion_ratio), 'FontSize', st.font_size_title);
+legend(ax1, 'Location', 'southwest', 'FontSize', 7.6);
+
+% Panel (b): FB OFF Crash Time Heatmap across 2D Initial Offset Grid
+ax2 = nexttile(tl, 2); hold(ax2, 'on');
+TCR_plot = TCR_off;
+TCR_plot(ROA_off) = NaN;
+h_im = imagesc(ax2, x_lin, x_lin, TCR_plot);
+set(ax2, 'YDir', 'normal');
+set(h_im, 'AlphaData', ~isnan(TCR_plot));
+colormap(ax2, flipud(parula));
+cb = colorbar(ax2);
+cb.Label.String = '关闭反馈校正撞壁时间 (ms)';
+cb.Label.FontName = st.font_name; cb.Label.FontSize = 9.0;
+contour(ax2, XG, YG, double(ROA_off), [0.5, 0.5], 'LineColor', st.c_dark, 'LineWidth', 1.8);
+if ~all(ROA_on(:))
+    contour(ax2, XG, YG, double(ROA_on), [0.5, 0.5], 'LineColor', st.c_blue, 'LineStyle', '--', 'LineWidth', 2.0);
+end
+text(ax2, 0, 0, {'FB OFF', '收敛区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
+    'FontSize', 8.5, 'FontWeight', 'bold', 'Color', st.c_dark);
+st.apply_axes(ax2);
+axis(ax2, 'equal'); xlim(ax2, [-2.45, 2.45]); ylim(ax2, [-2.45, 2.45]);
+xlabel(ax2, '初始 X 偏移 x_0 (mm)', 'FontSize', st.font_size_label);
+ylabel(ax2, '初始 Y 偏移 y_0 (mm)', 'FontSize', st.font_size_label);
+title(ax2, '(b) 关闭反馈校正时的撞壁时间分布 (蓝虚线为开启后边界)', 'FontSize', st.font_size_title);
+
+% Panel (c): 2D X-Axis Fault Tolerance Envelope (Magnitude x Duration)
+ax3 = nexttile(tl, 3); hold(ax3, 'on');
+if all(F_on(:))
+    patch(ax3, [0.5, 3.5, 3.5, 0.5], [1, 1, 10, 10], st.c_blue, ...
+        'FaceAlpha', 0.25, 'EdgeColor', st.c_blue, 'LineWidth', 1.8, ...
+        'DisplayName', sprintf('开启反馈校正安全恢复区 (%.1f%%)', fault_on_pct));
+else
+    contourf(ax3, BG, DG, double(F_on), [0.5, 1.5], 'LineColor', st.c_blue, 'LineWidth', 1.8, ...
+        'FaceColor', st.c_blue, 'FaceAlpha', 0.25, 'DisplayName', sprintf('开启反馈校正安全恢复区 (%.1f%%)', fault_on_pct));
+end
+contourf(ax3, BG, DG, double(F_off), [0.5, 1.5], 'LineColor', st.c_red, 'LineStyle', '--', 'LineWidth', 2.0, ...
+    'FaceColor', st.c_red, 'FaceAlpha', 0.30, 'DisplayName', sprintf('关闭反馈校正安全恢复区 (%.1f%%)', fault_off_pct));
+plot(ax3, 2.5, 4, 'p', 'MarkerSize', 11, 'MarkerFaceColor', st.c_orange, 'MarkerEdgeColor', st.c_dark, ...
+    'DisplayName', '实验3故障点 (2.5 A, 4 拍)');
+st.apply_axes(ax3);
+xlim(ax3, [0.5, 3.5]); ylim(ax3, [1, 10]);
+yticks(ax3, 1:10);
+xlabel(ax3, 'X 轴偏置故障幅值 |i_{fault}| (A)', 'FontSize', st.font_size_label);
+ylabel(ax3, '故障持续周期数 N_{fault} (拍)', 'FontSize', st.font_size_label);
+title(ax3, sprintf('(c) X 轴单通道故障容忍相图 (覆盖率提升 %.2f 倍)', fault_expansion_ratio), 'FontSize', st.font_size_title);
+legend(ax3, 'Location', 'northeast', 'FontSize', 7.6);
+
+% Panel (d): Cross-Axis Peak Y-Displacement Under X-Fault when FB OFF + Area Summary
+ax4 = nexttile(tl, 4); hold(ax4, 'on');
+imagesc(ax4, bias_vec, dur_vec, PY_off);
+set(ax4, 'YDir', 'normal');
+colormap(ax4, hot);
+cb2 = colorbar(ax4);
+cb2.Label.String = '关闭反馈时跨轴 Y 位移峰值 max|y| (mm)';
+cb2.Label.FontName = st.font_name; cb2.Label.FontSize = 9.0;
+clim(ax4, [0, 2.5]);
+contour(ax4, BG, DG, double(F_off), [0.5, 0.5], 'LineColor', 'c', 'LineWidth', 2.0);
+if ~all(F_on(:))
+    contour(ax4, BG, DG, double(F_on), [0.5, 0.5], 'LineColor', 'w', 'LineStyle', '--', 'LineWidth', 2.0);
+end
+text(ax4, 1.05, 2.3, {'FB OFF', '安全区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
+    'FontSize', 8.5, 'FontWeight', 'bold', 'Color', 'c');
+text(ax4, 2.85, 7.5, {'跨轴陀螺耦合', '发散撞壁区'}, 'HorizontalAlignment', 'center', 'FontName', st.font_name, ...
+    'FontSize', 8.5, 'FontWeight', 'bold', 'Color', 'k');
+st.apply_axes(ax4);
+xlim(ax4, [0.5, 3.5]); ylim(ax4, [1, 10]);
+yticks(ax4, 1:10);
+xlabel(ax4, 'X 轴偏置故障幅值 |i_{fault}| (A)', 'FontSize', st.font_size_label);
+ylabel(ax4, '故障持续周期数 N_{fault} (拍)', 'FontSize', st.font_size_label);
+title(ax4, '(d) 关闭反馈下 X 故障向 Y 轴传播热图 (白虚线为开启后边界)', 'FontSize', st.font_size_title);
+
+sgtitle(tl, '实验8：反馈校正 L(a_k - u_k) 对二维饱和吸引域 (ROA) 与单轴故障容忍包络的全局扩张作用', ...
+    'FontName', st.font_name, 'FontSize', 11.8, 'FontWeight', 'bold');
+
+st.save_figure(fig, fig_dir, 'fig8_exp8_roa_and_fault_envelope');
+close(fig);
+end
+
+function [survived, t_crash, peak_y] = sim_amb_batch(X0_mat, fb_on, do_fault, bias_row, dur_cycles, cfg, N_cyc)
+% Vectorized high-accuracy RK4 batch simulator with exact Q25 staged controller
+p = cfg.plant; t = cfg.timing; c = cfg.ctrl;
+sc_fp = 2^cfg.fp.lf;
+C_q  = round(c.C  * sc_fp) / sc_fp;
+Dm_q = round(c.Dm * sc_fp) / sc_fp;
+As_q = round(c.As * sc_fp) / sc_fp;
+Bs_q = round(c.Bs * sc_fp) / sc_fp;
+L_q  = c.L;
+
+M = size(X0_mat, 2);
+x = X0_mat;
+X = X0_mat;
+a_prev = zeros(2, M);
+survived = true(1, M);
+t_crash  = NaN(1, M);
+peak_y   = abs(x(3, :));
+
+dt = 4e-4;
+n1 = round(t.Delta / dt);
+n2 = round((t.Ts - t.Delta) / dt);
+k_f1 = 10;
+k_f2 = k_f1 + dur_cycles - 1;
+
+for k = 0:(N_cyc - 1)
+    if ~any(survived), break; end
+    m_k = round([x(1, :); x(3, :)] * sc_fp) / sc_fp;
+    X_q = round(X * sc_fp) / sc_fp;
+    u_k = C_q * X_q + Dm_q * m_k;
+    W_k = round((As_q * X_q + Bs_q * m_k) * sc_fp) / sc_fp;
+
+    a_cmd = u_k;
+    if do_fault && k >= k_f1 && k <= k_f2
+        a_cmd(1, :) = a_cmd(1, :) + bias_row;
+    end
+    a_k = max(-p.i_max, min(p.i_max, a_cmd));
+
+    for s = 1:n1
+        x = rk4_vec(x, a_prev, dt, p, survived);
+        peak_y = max(peak_y, abs(x(3, :)));
+        newly_hit = survived & (max(abs(x([1, 3], :)), [], 1) >= p.r_back);
+        if any(newly_hit)
+            survived(newly_hit) = false;
+            t_crash(newly_hit)  = k * t.Ts + s * dt;
+        end
+    end
+    for s = 1:n2
+        x = rk4_vec(x, a_k, dt, p, survived);
+        peak_y = max(peak_y, abs(x(3, :)));
+        newly_hit = survived & (max(abs(x([1, 3], :)), [], 1) >= p.r_back);
+        if any(newly_hit)
+            survived(newly_hit) = false;
+            t_crash(newly_hit)  = k * t.Ts + t.Delta + s * dt;
+        end
+    end
+
+    if fb_on
+        X = W_k + round((L_q * (a_k - u_k)) * sc_fp) / sc_fp;
+    else
+        X = W_k;
+    end
+    a_prev = a_k;
+end
+peak_y = min(peak_y, p.r_back);
+end
+
+function xn = rk4_vec(x, a, dt, p, active)
+xn = x;
+if ~any(active), return; end
+xa = x(:, active); aa = a(:, active);
+k1 = amb_ode_vec(xa, aa, p);
+k2 = amb_ode_vec(xa + 0.5*dt*k1, aa, p);
+k3 = amb_ode_vec(xa + 0.5*dt*k2, aa, p);
+k4 = amb_ode_vec(xa + dt*k3, aa, p);
+xn(:, active) = xa + (dt/6.0) * (k1 + 2*k2 + 2*k3 + k4);
+end
+
+function dx = amb_ode_vec(x, a, p)
+px = x(1, :); vx = x(2, :); py = x(3, :); vy = x(4, :);
+ix = a(1, :); iy = a(2, :);
+gxp = max(0.1, p.g0 - px); gxm = max(0.1, p.g0 + px);
+gyp = max(0.1, p.g0 - py); gym = max(0.1, p.g0 + py);
+ax = p.Kem_over_m .* ((p.I0 + ix).^2 ./ (gxp.^2) - (p.I0 - ix).^2 ./ (gxm.^2)) - p.d0 .* vx + p.Omega_g .* vy;
+ay = p.Kem_over_m .* ((p.I0 + iy).^2 ./ (gyp.^2) - (p.I0 - iy).^2 ./ (gym.^2)) - p.d0 .* vy - p.Omega_g .* vx;
+dx = [vx; ax; vy; ay];
+end

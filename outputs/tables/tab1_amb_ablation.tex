@@ -1,0 +1,20 @@
+% Auto-generated from verified MATLAB/Simulink metrics (DO NOT EDIT MANUALLY)
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{非线性 2-DOF 主动磁轴承六级跨层单点消融对照（$T_s=24\,\mathrm{ms},\,D_u=11\,\mathrm{ms}$）$^*$}
+  \label{tab:sim-amb-ablation}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    执行配置 & 验收延迟 (ms) & 按期率 & 稳态 RMS (mm) & 闭环结果 \\
+    \midrule
+    Config A：长除法基线 + 同步等待 & 128.7 & $0\%$ & --- & 超期中止撞壁 ($0.185\,\mathrm{s}$) \\
+    Config B：仅块内算术优化 + 前缀后置 & 14.35 & $0\%$ & --- & 违背式(7)中止撞壁 ($0.185\,\mathrm{s}$) \\
+    Config C：算术 + 前移 + 整拍延迟 & 8.08 & $100\%$ & 0.8698 & 剧烈极限环 ($128.6\times$ 恶化) \\
+    Config D：算术 + 前移 + 无定相锁存 & $8.1\pm1.2$ & $100\%$ & 抖动偏移 $21.7\,\mu\mathrm{m}$ & 施加相位受总线/算术抖动污染 \\
+    Config E：协同前移定相但关反馈校正 & 8.08 & $100\%$ & 0.0068 & 饱和 $68.1\,\mathrm{ms}$ / 故障 $134.7\,\mathrm{ms}$ 撞壁 \\
+    \textbf{Config F：本文全栈跨层协同方案} & \textbf{8.08} & \textbf{$100\%$} & \textbf{0.0068} & \textbf{强稳悬浮、零抖动泄漏、抗饱和故障} \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\footnotesize{$^*$计算耗时为基于 STM32F103C8T6 实测单算子基元的参数化模型评估（非新平台板级实测）。}
+\end{table}

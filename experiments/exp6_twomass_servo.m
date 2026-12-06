@@ -133,7 +133,7 @@ plot(ax2, r_full.t(ds), tor_full, '-', 'Color', st.c_orange, 'LineWidth', 1.3, .
 plot(ax2, r_prop.t(ds), tor_prop, '-', 'Color', st.c_blue,   'LineWidth', 1.9, ...
     'DisplayName', '本文半周期定相 (\Delta=10 ms, 主动阻尼抑制)');
 st.apply_axes(ax2);
-xlim(ax2, [0, 4.0]); ylim(ax2, [-1.15, 1.15]);
+xlim(ax2, [0, 4.0]); ylim(ax2, [-1.85, 1.85]);
 xlabel(ax2, '时间 t (s)', 'FontSize', st.font_size_label);
 ylabel(ax2, '柔性轴扭转角 \theta_m - \theta_l (rad)', 'FontSize', st.font_size_label);
 title(ax2, sprintf('(b) 低阻尼柔性轴扭转振荡抑制 (\\omega_r=%.1f rad/s)', p.omega_r), 'FontSize', st.font_size_title);
