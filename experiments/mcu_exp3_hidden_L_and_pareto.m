@@ -329,12 +329,14 @@ raw_lbl = {sprintf('%d B', v1_suff_b8), sprintf('%d\\rightarrow%d B', v1_pref_b8
 for k_b = 1:4
     pct_b = 100 * (v2_m(k_b)/v1_m(k_b) - 1);
     top_y = 100 * (v2_m(k_b)/v1_m(k_b));
-    % Place delta % cleanly above bar (clear of the 115.2% 20-KB reference line!)
+    % Place delta % cleanly above bar (clear of the 115.2% 20-KB reference line and right spine)
     y_lbl = max(top_y + 3.5, 118.5);
     if k_b == 2, y_lbl = top_y + 3.5; end
-    text(ax2, k_b + 0.14, y_lbl, sprintf('%+.1f%%\n(%s)', pct_b, raw_lbl{k_b}), ...
+    x_off = 0.12;
+    if k_b == 4, x_off = -0.02; end
+    text(ax2, k_b + x_off, y_lbl, sprintf('%+.1f%%\n(%s)', pct_b, raw_lbl{k_b}), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 6.1, 'Color', st.c_purple, ...
+        'FontName', st.font_name, 'FontSize', 6.0, 'Color', st.c_purple, ...
         'BackgroundColor', [1, 1, 1], 'Margin', 0.6);
 end
 ylabel(ax2, '相对变体 1 基准 (%)', 'FontSize', st.font_size_label);
