@@ -65,7 +65,7 @@ for i_s = 1:numel(sp)
     if rw.wc_p6_no_wrap
         p6_mgn_str = sprintf('$+%.2f$\\,b（0 回绕）', rw.wc_p6_margin_bits);
     else
-        p6_mgn_str = '$<0$\\,b（越界回绕）';
+        p6_mgn_str = '$<0$\,b（越界回绕）';
     end
     lines2{end+1} = sprintf('    %.3f & %.2f & %.2f & %d & %.2f / %d & %s / %s & %s & $+%.2f$\\,b & %.2f $\\to$ %.2f \\\\', ...
         rw.phase_ratio, rw.l1_u_ea, rw.max_Bu, rw.ell_v, rw.eq_exact_rhs, rw.eq_cons_rhs, ...
