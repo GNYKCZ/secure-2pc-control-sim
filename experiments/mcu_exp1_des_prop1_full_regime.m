@@ -145,10 +145,10 @@ plot(ax1, h_vec_ms(idx_ok),  des_det_lat_ms(idx_ok),  'o', 'MarkerFaceColor', st
 plot(ax1, h_vec_ms(~idx_ok), des_det_lat_ms(~idx_ok), 's', 'MarkerFaceColor', st.c_red, ...
     'MarkerEdgeColor', 'w', 'LineWidth', 0.4, 'MarkerSize', 3.6, 'DisplayName', '独立 9 资源 DES (超期)');
 
-% Overlay real hardware first-cycle plateau band (6.414-6.446 ms) and 5 ramp points!
+% Overlay real hardware first-cycle calibration anchor (6.414-6.446 ms) and 5 ramp points
 plot(ax1, [6.8, 7.8], [0.5*(hw.meas_first_cycle_min_ms+hw.meas_first_cycle_max_ms), ...
     0.5*(hw.meas_first_cycle_min_ms+hw.meas_first_cycle_max_ms)], '-', 'Color', st.c_green, ...
-    'LineWidth', 2.4, 'DisplayName', '实机首拍无回执实测 (6.41–6.45 ms)');
+    'LineWidth', 2.4, 'DisplayName', '首拍标定锚点区间 (6.41–6.45 ms)');
 plot(ax1, h_hw_pts, hw.meas_max_lat_ms, 'p', 'MarkerFaceColor', st.c_amber, ...
     'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.8, 'MarkerSize', 8.5, ...
     'DisplayName', '第 4 章四板实机 5 档推迟点');
@@ -166,7 +166,7 @@ st.apply_axes(ax1, 'open');
 xlim(ax1, [6.5, 11.5]); ylim(ax1, [5.8, 10.1]);
 xlabel(ax1, '回执释放相位 {\it h} (ms，相对采样 {\it s}_k)', 'FontSize', st.font_size_label);
 ylabel(ax1, '下周期命令验收延迟 (ms)', 'FontSize', st.font_size_label);
-title(ax1, '(a) 独立 9 资源 DES 全区间相变与四板实机叠合验证', 'FontSize', st.font_size_title);
+title(ax1, '(a) 独立 9 资源 DES 全区间相变与四板实机对照', 'FontSize', st.font_size_title);
 lgd1 = legend(ax1, 'Location', 'northwest');
 st.style_legend(lgd1, 'framed');
 lgd1.FontSize = 6.3;
@@ -212,7 +212,7 @@ plot(ax3, h_vec_ms(idx_zoom), des_det_lat_ms(idx_zoom), '--', 'Color', st.c_blue
     'LineWidth', st.lw_main, 'DisplayName', '独立 9 资源 DES 轨迹');
 fill(ax3, [h_vec_ms(idx_zoom); flipud(h_vec_ms(idx_zoom))], ...
     [des_det_lat_ms(idx_zoom) - jit_amp_ms; flipud(des_det_lat_ms(idx_zoom) + jit_amp_ms)], ...
-    st.c_blue, 'FaceAlpha', 0.16, 'EdgeColor', 'none', 'DisplayName', '\pm32.4 \mus 算术抖动带');
+    st.c_blue, 'FaceAlpha', 0.16, 'EdgeColor', 'none', 'DisplayName', '\pm32.3 \mus 算术抖动带');
 plot(ax3, h_hw_pts, hw.meas_max_lat_ms, 'p', 'MarkerFaceColor', st.c_amber, ...
     'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.85, 'MarkerSize', 9.0, ...
     'DisplayName', sprintf('四板实机 5 档最大延迟 (偏差\\leq%.0f \\mus)', max_hw_des_err_us));
@@ -224,7 +224,7 @@ st.apply_axes(ax3, 'open');
 xlim(ax3, [9.95, 11.30]); ylim(ax3, [8.15, 9.55]);
 xlabel(ax3, '回执释放相位 {\it h} = {\it h}_0 + \delta (ms)', 'FontSize', st.font_size_label);
 ylabel(ax3, '下周期命令验收延迟 (ms)', 'FontSize', st.font_size_label);
-title(ax3, '(c) 硬件反馈扫描段局部放大与实机交叉校准', 'FontSize', st.font_size_title);
+title(ax3, '(c) 硬件反馈扫描段局部放大与残差校验', 'FontSize', st.font_size_title);
 lgd3 = legend(ax3, 'Location', 'northwest');
 st.style_legend(lgd3, 'framed');
 lgd3.FontSize = 6.4;
@@ -234,7 +234,7 @@ ax4 = nexttile(tl, 4); hold(ax4, 'on');
 plot(ax4, h_vec_ms(idx_valid), (des_det_lat_ms(idx_valid) - pred_lat_ms(idx_valid)) * 1e3, '-', ...
     'Color', st.c_blue, 'LineWidth', st.lw_main, 'DisplayName', '确定性残差 DES - 命题 3.1 (\mus)');
 plot(ax4, h_vec_ms(idx_valid), (des_jit_lat_ms(idx_valid) - pred_lat_ms(idx_valid)) * 1e3, '--', ...
-    'Color', st.c_orange, 'LineWidth', st.lw_sub, 'DisplayName', '含 \pm32.4 \mus 抖动残差 (\mus)');
+    'Color', st.c_orange, 'LineWidth', st.lw_sub, 'DisplayName', '含 \pm32.3 \mus 抖动残差 (\mus)');
 plot(ax4, h_hw_pts, (hw.meas_max_lat_ms - des_at_hw_ms) * 1e3, 'p', ...
     'MarkerFaceColor', st.c_amber, 'MarkerEdgeColor', st.c_dark, 'MarkerSize', 8.0, ...
     'DisplayName', '实机最大值 - DES (\mus)');

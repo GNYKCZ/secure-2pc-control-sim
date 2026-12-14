@@ -47,7 +47,7 @@ Mx2_int = core2.decode_signed_mat(Mx2_fp); Mm2_int = core2.decode_signed_mat(Mm2
 pd_nom = ip570_phasic_analysis(cfg, t.Ts, t.Delta, lf_v, 0.0);
 
 N = 100; % 2.0 s horizon covering 40 ms -5 V bias injection at k = 25..26
-x_v1 = sc.x0_nominal; x_v2 = sc.x0_nominal;
+x_v1 = sc.x0_nominal; x_v2 = sc.x0_nominal; x_nf = sc.x0_nominal;
 z0 = [sc.x0_nominal([2, 4]) - c.J * sc.x0_nominal([1, 3]); 0.0];
 
 X1_fp0 = core1.encode_double_mat(z0);
@@ -57,12 +57,19 @@ W2_fp0 = core2.encode_double_mat(z0);
 W2_int_pl = core2.decode_signed_mat(W2_fp0);
 [W2_s1, W2_s2] = core2.share_mat(W2_fp0);
 
+% Feedback-OFF ablation (L(a_k - u_k) == 0, same Q16 Variant 1 controller)
+sf_q16 = 2^lf_v;
+C_q16  = round(c.C  * sf_q16) / sf_q16; Dm_q16 = round(c.Dm * sf_q16) / sf_q16;
+As_q16 = round(c.As * sf_q16) / sf_q16; Bs_q16 = round(c.Bs * sf_q16) / sf_q16;
+X_nf = round(z0 * sf_q16) / sf_q16;
+
 diff_prev_int = {BigInteger.ZERO};
 [dp_s1, dp_s2] = core2.share_mat(core2.encode_int_mat(diff_prev_int));
 
-a_prev_v1 = 0.0; a_prev_v2 = 0.0;
+a_prev_v1 = 0.0; a_prev_v2 = 0.0; a_prev_nf = 0.0;
 t_vec = (0:N-1)' * t.Ts;
-ang_v1_deg = zeros(N, 1); ang_v2_deg = zeros(N, 1);
+ang_v1_deg = zeros(N, 1); ang_v2_deg = zeros(N, 1); ang_nf_deg = zeros(N, 1);
+pos_v1_mm  = zeros(N, 1); pos_nf_mm  = zeros(N, 1);
 u_diff_v   = zeros(N, 1);
 v2_err_pl  = zeros(N, 1);
 v2_all_nowrap = true;
@@ -71,8 +78,11 @@ v2_min_margin_bits = inf;
 for k = 0:(N - 1)
     ang_v1_deg(k+1) = rad2deg(x_v1(3));
     ang_v2_deg(k+1) = rad2deg(x_v2(3));
+    ang_nf_deg(k+1) = rad2deg(x_nf(3));
+    pos_v1_mm(k+1)  = x_v1(1) * 1e3;
+    pos_nf_mm(k+1)  = x_nf(1) * 1e3;
 
-    % Variant 1 step (4x5)
+    % Variant 1 step (4x5, with feedback correction L(a_k - u_k))
     m1_fp = core1.encode_double_mat(p.Cp * x_v1);
     [m1_s1, m1_s2] = core1.share_mat(m1_fp);
     mat1 = core1.gen_material(nr, nx, nm);
@@ -101,6 +111,11 @@ for k = 0:(N - 1)
     u_v2 = o2.u_int{1, 1}.doubleValue() / scale_u;
     u_diff_v(k+1) = abs(u_v2 - u_v1);
 
+    % Feedback-OFF ablation step (same Q16 matrices, L(a_k - u_k) === 0!)
+    m_nf = round((p.Cp * x_nf) * sf_q16) / sf_q16;
+    u_nf = C_q16 * X_nf + Dm_q16 * m_nf;
+    W_nf = round((As_q16 * X_nf + Bs_q16 * m_nf) * sf_q16) / sf_q16;
+
     % Apply identical -5 V, 40 ms bias injection (k = 25, 26) & +/- 12 V saturation
     bias_k = 0.0;
     if k >= sc.dist_k_start && k <= sc.dist_k_end
@@ -108,9 +123,11 @@ for k = 0:(N - 1)
     end
     a_v1 = max(-p.u_max, min(p.u_max, u_v1 + bias_k));
     a_v2 = max(-p.u_max, min(p.u_max, u_v2 + bias_k));
+    a_nf = max(-p.u_max, min(p.u_max, u_nf + bias_k));
 
     x_v1 = pd_nom.Phi_p * x_v1 + pd_nom.Gamma_o * a_prev_v1 + pd_nom.Gamma_n * a_v1;
     x_v2 = pd_nom.Phi_p * x_v2 + pd_nom.Gamma_o * a_prev_v2 + pd_nom.Gamma_n * a_v2;
+    x_nf = pd_nom.Phi_p * x_nf + pd_nom.Gamma_o * a_prev_nf + pd_nom.Gamma_n * a_nf;
 
     % Variant 1 feedback update (client holds L)
     fb1 = c.L * (a_v1 - u_v1);
@@ -125,10 +142,26 @@ for k = 0:(N - 1)
     diff_prev_int = core2.decode_signed_mat(diff_fp);
     [dp_s1, dp_s2] = core2.share_mat(diff_fp);
 
-    a_prev_v1 = a_v1; a_prev_v2 = a_v2;
+    % Feedback-OFF commit: omits L*(a_k - u_k) completely
+    X_nf = W_nf;
+
+    a_prev_v1 = a_v1; a_prev_v2 = a_v2; a_prev_nf = a_nf;
 end
 
-%% Part B: Exact STM32F103 Communication, Latency & 20 KB SRAM Budget (V1 vs V2 at n_w=8 & n_w=6)
+% Quantify Feedback-ON vs Feedback-OFF ablation metrics after k = 25 disturbance onset
+idx_post = (sc.dist_k_start + 1):N;
+fb_on_peak_ang_deg  = max(abs(ang_v1_deg(idx_post)));
+fb_off_peak_ang_deg = max(abs(ang_nf_deg(idx_post)));
+fb_on_peak_pos_mm   = max(abs(pos_v1_mm(idx_post)));
+fb_off_peak_pos_mm  = max(abs(pos_nf_mm(idx_post)));
+fb_on_tail_rms_deg  = sqrt(mean(ang_v1_deg(idx_post).^2));
+fb_off_tail_rms_deg = sqrt(mean(ang_nf_deg(idx_post).^2));
+idx_last_on  = find(abs(ang_v1_deg) > 0.5, 1, 'last');
+idx_last_off = find(abs(ang_nf_deg) > 0.5, 1, 'last');
+fb_on_t_rec_s  = (idx_last_on  - sc.dist_k_start) * t.Ts;
+fb_off_t_rec_s = (idx_last_off - sc.dist_k_start) * t.Ts;
+
+%% Part B: Exact STM32F103 Communication, Latency & Unified 20 KB SRAM Budget (V1 vs V2)
 be8 = 32; be6 = 24;
 v1_pref_b8 = hw.hdr_std_bytes + (nr * (nx + nm)     + nx)     * be8; % 747 B (exact Table Ch. 4!)
 v2_pref_b8 = hw.hdr_std_bytes + (nr * (nx_ext + nm) + nx_ext) * be8; % 907 B (+21.4%)
@@ -145,13 +178,20 @@ t_pref_ar_inc8   = (3 * nr * nu * hw.cycles_mul_ref8) / hw.f_cpu_hz * 1e3;
 t_fb_wire_save8  = ((nx - nu) * be8) * 8 / hw.spi_hz * 1e3; % client sends 1 scalar instead of 3!
 v2_Lambda_delta8_ms = t_pref_wire_inc8 + t_pref_ar_inc8 - t_fb_wire_save8;
 
-% STM32F103 20 KB SRAM footprint on Party 2 (Table tab:resource-budget: base 16480 B + 4-slot pool 1296 B = 17776 B)
-% In firmware, Party 2's 4-slot received-supplement pool holds Z(nr=4)+trunc(2*nx=6) = 10 elems (UNCHANGED in V2!).
-% Local prefix mask buffer expands by +nr*nu (4) + nu (1) = +5 elements/slot -> +160 B/slot = +640 B (nw=8) or +480 B (nw=6).
-sram_v1_nw8 = hw.sram_p2_total_bytes;          % 17776 B (free 2704 B)
-sram_v2_nw8 = sram_v1_nw8 + 4 * 5 * be8;       % 18416 B (free 2064 B < 20480 B -> FITS!)
-sram_v1_nw6 = hw.sram_p2_base_bytes + 4 * (10 * be6) + 16; % 17456 B (free 3024 B)
-sram_v2_nw6 = sram_v1_nw6 + 4 * 5 * be6;       % 17936 B (free 2544 B < 20480 B -> FITS!)
+% Unified Party 2 static SRAM formula (exact match to Table 4.2 & Exp 4, ChaCha20 local mask derivation):
+%   S_P2^V1 = B_fixed (14080) + 16 + [4*(nr + 2*nx) + 3*nr*nd + 5*nx] * (4*nw)
+%   S_P2^V2 = S_P2^V1 + (3*nr*nu + 3*nu) * (4*nw)
+%   (4-slot pool stores ONLY Z_k, r', r'' so it is invariant under V2; V2 expands single-copy matrix +
+%    TX/RX peer prefix buffers + held scalar share <a_{k-1}-u_{k-1}>_2 by 3*nr*nu + 3*nu = 15 elems!)
+nd_v1 = nx + nm;
+n_elem_v1 = 4 * (nr + 2 * nx) + 3 * nr * nd_v1 + 5 * nx; % 40 + 75 = 115 elems at IP570
+n_elem_v2_inc = 3 * nr * nu + 3 * nu;                    % 15 elems at IP570
+sram_fixed = hw.sram_p2_fixed_base_bytes + hw.sram_p2_pool_meta_bytes; % 14096 B
+
+sram_v1_nw8 = sram_fixed + n_elem_v1 * be8;                  % 17776 B (exact Table 4.2, free 2704 B)
+sram_v2_nw8 = sram_v1_nw8 + n_elem_v2_inc * be8;             % 18256 B (+480 B, free 2224 B < 20480 B)
+sram_v1_nw6 = sram_fixed + n_elem_v1 * be6;                  % 16856 B (16.46 KB, free 3624 B)
+sram_v2_nw6 = sram_v1_nw6 + n_elem_v2_inc * be6;             % 17216 B (16.81 KB, +360 B, free 3264 B)
 
 %% Part C: IP570 (l_f, kappa) Pareto Plane (Q12..Q24 x kappa in {40, 80, 128})
 lf_vec    = [12, 14, 16, 18, 20, 22, 24];
@@ -191,14 +231,25 @@ end
 % Cumulative session TVD over 4096 cycles (3 truncations/cycle -> 12288 truncations)
 N_tr_4096 = nx * 4096;
 cum_tvd_log2 = log2(N_tr_4096) - kappa_vec;
-q22_vs_q16_gain = quant_u_err(3) / max(quant_u_err(6), 1e-15);
+q22_vs_q16_gain     = quant_u_err(3)   / max(quant_u_err(6),   1e-15);
+q22_vs_q16_ang_gain = quant_ang_err(3) / max(quant_ang_err(6), 1e-15);
 
 res3 = struct();
+res3.ell_c_v2               = ell_c_v2;
+res3.max_coeff_v2           = max(abs(c.M_main_v2(:)));
 res3.v2_max_int_err_plain   = max(v2_err_pl);
 res3.v2_all_nowrap          = v2_all_nowrap;
 res3.v2_min_margin_bits     = v2_min_margin_bits;
 res3.max_u_diff_v2_v1_V     = max(u_diff_v);
 res3.max_ang_diff_v2_v1_deg = max(abs(ang_v2_deg - ang_v1_deg));
+res3.fb_on_peak_ang_deg     = fb_on_peak_ang_deg;
+res3.fb_off_peak_ang_deg    = fb_off_peak_ang_deg;
+res3.fb_on_peak_pos_mm      = fb_on_peak_pos_mm;
+res3.fb_off_peak_pos_mm     = fb_off_peak_pos_mm;
+res3.fb_on_t_rec_s          = fb_on_t_rec_s;
+res3.fb_off_t_rec_s         = fb_off_t_rec_s;
+res3.fb_on_tail_rms_deg     = fb_on_tail_rms_deg;
+res3.fb_off_tail_rms_deg    = fb_off_tail_rms_deg;
 res3.v1_pref_bytes_nw8      = v1_pref_b8;
 res3.v2_pref_bytes_nw8      = v2_pref_b8;
 res3.pref_inc_pct_nw8       = 100 * (v2_pref_b8 - v1_pref_b8) / v1_pref_b8;
@@ -222,41 +273,48 @@ res3.cum_tvd_4096_log2      = cum_tvd_log2;
 res3.q22_k128_nw            = nw_mat(6, 3);
 res3.q24_k128_nw            = nw_mat(7, 3);
 res3.q22_vs_q16_gain        = q22_vs_q16_gain;
+res3.q22_vs_q16_ang_gain    = q22_vs_q16_ang_gain;
 
-fprintf('  Variant 2 (4x6, Hidden L): vs own plaintext = %g LSB (0 wrap, +%.1fb) | vs V1 max|du|=%.2e V, max|dtheta|=%.2e deg\n', ...
-    res3.v2_max_int_err_plain, v2_min_margin_bits, res3.max_u_diff_v2_v1_V, res3.max_ang_diff_v2_v1_deg);
+fprintf('  Variant 2 (4x6, Hidden L, ell_c=%d): vs own plaintext = %g LSB (0 wrap, +%.1fb) | vs V1 max|du|=%.2e V\n', ...
+    ell_c_v2, res3.v2_max_int_err_plain, v2_min_margin_bits, res3.max_u_diff_v2_v1_V);
+fprintf('  FB-OFF ablation (-5V/40ms): peak|theta| %.3f->%.3f deg (+%.1f%%), t_rec %.2f->%.2f s, tail RMS %.4f->%.4f deg\n', ...
+    fb_on_peak_ang_deg, fb_off_peak_ang_deg, 100*(fb_off_peak_ang_deg/fb_on_peak_ang_deg - 1), ...
+    fb_on_t_rec_s, fb_off_t_rec_s, fb_on_tail_rms_deg, fb_off_tail_rms_deg);
 fprintf('  STM32F103 (nw=8): Prefix %d->%d B (+%.1f%%), Online +0.0%% (%.2f ms), Lambda_fb +%.2f ms, P2 SRAM %d->%d B (free %d B)\n', ...
     v1_pref_b8, v2_pref_b8, res3.pref_inc_pct_nw8, v1_bon8_ms, v2_Lambda_delta8_ms, ...
     sram_v1_nw8, sram_v2_nw8, res3.sram_v2_free_nw8_B);
-fprintf('  Pareto @ kappa=128: Q16->nw=%d, Q22->nw=%d (%.0fx sharper than Q16!), Q24->nw=%d\n', ...
-    nw_mat(3,3), nw_mat(6,3), q22_vs_q16_gain, nw_mat(7,3));
+fprintf('  Pareto @ kappa=128: Q16->nw=%d, Q22->nw=%d (req %.1fx / ang %.1fx finer than Q16), Q24->nw=%d\n', ...
+    nw_mat(3,3), nw_mat(6,3), q22_vs_q16_gain, q22_vs_q16_ang_gain, nw_mat(7,3));
 
 %% Publication-Grade Figure 3 (2x2)
 st = plot_style();
 fig = st.new_fig('2x2');
 tl = tiledlayout(fig, 2, 2, 'Padding', 'tight', 'TileSpacing', 'compact');
 
-% Panel (a): V1 vs V2 Closed-Loop Equivalence Under -5 V / 40 ms Disturbance
+% Panel (a): V1 vs V2 Equivalence + FB-OFF Ablation Under -5 V / 40 ms Disturbance
 ax1 = nexttile(tl, 1); hold(ax1, 'on');
 patch(ax1, [sc.dist_k_start*t.Ts, (sc.dist_k_end+1)*t.Ts, (sc.dist_k_end+1)*t.Ts, sc.dist_k_start*t.Ts], ...
-    [-2.0, -2.0, 2.0, 2.0], st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.65, ...
-    'DisplayName', '-5 V / 40 ms 偏置注入窗');
-plot(ax1, t_vec, ang_v1_deg, '-',  'Color', st.c_dark, 'LineWidth', st.lw_main + 0.2, ...
-    'DisplayName', '变体 1 持 {\it L} (4\times5)');
+    [-2.0, -2.0, 2.35, 2.35], st.tint_red, 'EdgeColor', 'none', 'FaceAlpha', 0.65, ...
+    'DisplayName', '-5 V / 40 ms 偏置窗');
+plot(ax1, t_vec, ang_nf_deg, '-.', 'Color', st.c_red,  'LineWidth', st.lw_main, ...
+    'DisplayName', sprintf('关闭回执校正 (峰 %.2f^{\\circ})', fb_off_peak_ang_deg));
+plot(ax1, t_vec, ang_v1_deg, '-',  'Color', st.c_dark, 'LineWidth', st.lw_main + 0.15, ...
+    'DisplayName', sprintf('变体 1 持 {\\it L} (峰 %.2f^{\\circ})', fb_on_peak_ang_deg));
 plot(ax1, t_vec, ang_v2_deg, '--', 'Color', st.c_blue, 'LineWidth', st.lw_main, ...
     'DisplayName', '变体 2 藏 {\it L} (4\times6)');
-text(ax1, 0.98, 2.04, sprintf('变体 2 自身等价: %g LSB (0 回绕)\n双变体最大请求差: %.2e V\n最大摆角差: %.2e^{\\circ}', ...
-    res3.v2_max_int_err_plain, res3.max_u_diff_v2_v1_V, res3.max_ang_diff_v2_v1_deg), ...
-    'FontName', st.font_name, 'FontSize', 6.7, 'Color', st.c_dark, ...
-    'BackgroundColor', [1,1,1], 'EdgeColor', st.c_light_gray, 'Margin', 2.2, 'VerticalAlignment', 'top');
+text(ax1, 1.00, 2.26, sprintf('变体 2 等价: %g LSB (0 回绕)\n双变体差: %.1e V / %.1e^{\\circ}\n关校正退化: 峰+%.1f%%, 恢复+%.0f%%', ...
+    res3.v2_max_int_err_plain, res3.max_u_diff_v2_v1_V, res3.max_ang_diff_v2_v1_deg, ...
+    100*(fb_off_peak_ang_deg/fb_on_peak_ang_deg - 1), 100*(fb_off_t_rec_s/fb_on_t_rec_s - 1)), ...
+    'FontName', st.font_name, 'FontSize', 6.4, 'Color', st.c_dark, ...
+    'BackgroundColor', [1,1,1], 'EdgeColor', st.c_light_gray, 'Margin', 2.0, 'VerticalAlignment', 'top');
 st.apply_axes(ax1, 'open');
-xlim(ax1, [0, t_vec(end)]); ylim(ax1, [-1.55, 2.20]);
+xlim(ax1, [0, t_vec(end)]); ylim(ax1, [-1.65, 2.40]);
 xlabel(ax1, '时间 {\it t} (s)', 'FontSize', st.font_size_label);
 ylabel(ax1, 'IP570 摆杆倾角 \theta (^{\circ})', 'FontSize', st.font_size_label);
-title(ax1, '(a) 变体 1 与全隐藏 {\it L} 变体 2 偏置闭环核验', 'FontSize', st.font_size_title);
+title(ax1, '(a) 双变体偏置闭环核验与关回执校正消融', 'FontSize', st.font_size_title);
 lgd1 = legend(ax1, 'Location', 'southeast');
 st.style_legend(lgd1, 'framed');
-lgd1.FontSize = 6.4;
+lgd1.FontSize = 6.2;
 
 % Panel (b): Variant 1 vs Variant 2 Resource & STM32 20 KB SRAM Budget
 ax2 = nexttile(tl, 2); hold(ax2, 'on');

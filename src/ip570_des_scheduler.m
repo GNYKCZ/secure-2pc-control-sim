@@ -30,7 +30,8 @@ enable_mat_bg = get_opt(opts, 'enable_mat_bg', true);
 Ts_ms         = get_opt(opts, 'Ts_ms', cfg.timing.Ts * 1e3);
 Du_ms         = get_opt(opts, 'Du_ms', cfg.timing.Du * 1e3);
 aead_tag_b    = get_opt(opts, 'aead_tag_bytes', 0);
-aead_cpu_ms   = get_opt(opts, 'aead_per_frame_cpu_ms', 0.0);
+aead_fix_cyc  = get_opt(opts, 'aead_fixed_cyc', 0.0);
+aead_cpb      = get_opt(opts, 'aead_cyc_per_byte', 0.0);
 uart_baud     = get_opt(opts, 'uart_baud', cfg.hw.uart_baud);
 spi_hz        = get_opt(opts, 'spi_hz', cfg.hw.spi_hz);
 f_cpu_hz      = get_opt(opts, 'f_cpu_hz', cfg.hw.f_cpu_hz);
@@ -41,18 +42,31 @@ be = 4 * nw;
 nr = p.nr; nx = p.nx; nm = p.nm; nu = p.nu; nd = p.nd;
 
 %% 1. Deterministic Frame Bytes & Wire Transfer Times [ms] (exact match to Ch. 4)
-b_acq    = hw.acq_drive_frame_bytes + aead_tag_b;
-b_meas_u = hw.hdr_std_bytes + nm * be + aead_tag_b;        % 75 B (+AEAD)
-b_perm_2 = hw.hdr_fb_bytes + aead_tag_b;                   % 19 B (+AEAD)
-b_suff   = hw.hdr_std_bytes + nm * be + aead_tag_b;        % 75 B (+AEAD)
-b_trunc  = hw.hdr_std_bytes + nx * be + aead_tag_b;        % 107 B (+AEAD)
-b_sync   = hw.hdr_std_bytes + aead_tag_b;                  % 11 B (+AEAD)
-b_req_u  = hw.hdr_std_bytes + nu * be + aead_tag_b;        % 43 B (+AEAD)
-b_req_2  = hw.hdr_fb_bytes  + nu * be + aead_tag_b;        % 51 B (+AEAD)
-b_fb_sp2 = hw.hdr_fb_bytes  + nx * be + aead_tag_b;        % 115 B (+AEAD)
-b_pref   = hw.hdr_std_bytes + (nr * nd + nx) * be + aead_tag_b; % 747 B (+AEAD)
-b_cfm_u  = hw.hdr_confirm_bytes + aead_tag_b;              % 19 B (+AEAD)
-b_mat_f  = hw.hdr_fb_bytes + 80 + aead_tag_b;              % 99 B x 4 (+AEAD)
+b_acq_raw    = hw.acq_drive_frame_bytes;                       % 64 B
+b_meas_u_raw = hw.hdr_std_bytes + nm * be;                     % 75 B
+b_perm_2_raw = hw.hdr_fb_bytes;                                % 19 B
+b_suff_raw   = hw.hdr_std_bytes + nm * be;                     % 75 B
+b_trunc_raw  = hw.hdr_std_bytes + nx * be;                     % 107 B
+b_sync_raw   = hw.hdr_std_bytes;                               % 11 B
+b_req_u_raw  = hw.hdr_std_bytes + nu * be;                     % 43 B
+b_req_2_raw  = hw.hdr_fb_bytes  + nu * be;                     % 51 B
+b_fb_sp2_raw = hw.hdr_fb_bytes  + nx * be;                     % 115 B
+b_pref_raw   = hw.hdr_std_bytes + (nr * nd + nx) * be;         % 747 B
+b_cfm_u_raw  = hw.hdr_confirm_bytes;                           % 19 B
+b_mat_f_raw  = hw.hdr_fb_bytes + 80;                           % 99 B x 4
+
+b_acq    = b_acq_raw    + aead_tag_b;
+b_meas_u = b_meas_u_raw + aead_tag_b;
+b_perm_2 = b_perm_2_raw + aead_tag_b;
+b_suff   = b_suff_raw   + aead_tag_b;
+b_trunc  = b_trunc_raw  + aead_tag_b;
+b_sync   = b_sync_raw   + aead_tag_b;
+b_req_u  = b_req_u_raw  + aead_tag_b;
+b_req_2  = b_req_2_raw  + aead_tag_b;
+b_fb_sp2 = b_fb_sp2_raw + aead_tag_b;
+b_pref   = b_pref_raw   + aead_tag_b;
+b_cfm_u  = b_cfm_u_raw  + aead_tag_b;
+b_mat_f  = b_mat_f_raw  + aead_tag_b;
 
 spi_ms  = @(nb) nb * hw.spi_bits_per_byte  / spi_hz    * 1e3;
 uart_ms = @(nb) nb * hw.uart_bits_per_byte / uart_baud * 1e3;
@@ -72,17 +86,22 @@ t_pref_spi = spi_ms(b_pref);   % 2.6560 ms
 t_cfm_u    = uart_ms(b_cfm_u); % 0.3800 ms
 t_mat_frag = spi_ms(b_mat_f);  % 0.3520 ms per non-preemptive fragment
 
-%% 2. Calibrated Compute & Firmware Software Service Times [ms]
-% Calibrated to TWO independent hardware measurements in Chapter 4:
-%   (a) First-cycle online latency (no prior feedback): 6.414 - 6.446 ms (mean ~6.43 ms)
+%% 2. Calibrated Compute, Firmware Software Service & Byte-Linear AEAD Times [ms]
+% Calibrated to TWO hardware measurements in Chapter 4:
+%   (a) First-cycle online latency (no prior feedback): 6.414 - 6.446 ms (anchor 6.430 ms)
 %   (b) Empirical feedback->O_{k+1} aggregate path (Table tab:feedback-results): 18.218 ms
-%       Split across cross-cycle feedback/prefix preparation (~11.64 ms, matching
-%       Sec. 4.4.2 joint event trace max(t^rdy - s_k) = 1.772 ms -> 20+1.772-10.129 = 11.643 ms)
-%       and post-prefix online execution (~6.58 ms).
 cyc_to_ms = 1e3 / f_cpu_hz;
 cpu_scale = 72e6 / f_cpu_hz;
 c_mul = hw.cycles_mul_ref8 * (nw / hw.nw_ref)^2;
 c_red = hw.cycles_red_ref8 * (nw / hw.nw_ref);
+
+% Byte-linear single-endpoint AEAD crypto time [ms] (0 when both params are 0):
+%   One encrypt or one decrypt on a frame of raw length nb bytes (header AD + payload).
+if aead_fix_cyc > 0 || aead_cpb > 0
+    aead_one = @(nb) (aead_fix_cyc + aead_cpb * nb) * cyc_to_ms;
+else
+    aead_one = @(nb) 0.0;
+end
 
 % Arithmetic times from STM32F103 measured primitives (Table tab:arithmetic)
 t_trunc_arith = nx * c_red * cyc_to_ms;                                      % 0.0924 ms @ nw=8
@@ -92,24 +111,23 @@ t_p1_pref_ar  = (3 * nr * nx * c_mul + nr * c_red) * cyc_to_ms;              % 1
 t_p2_pref_ar  = (2 * nr * nx * c_mul + nr * c_red) * cyc_to_ms;              % 1.1453 ms @ nw=8
 
 % Online software framing, polling & interrupt overheads (calibrated so first-cycle = 6.430 ms)
-% Online critical chain = t_acq_spi + t_meas_sw + t_meas_u + t_peer_suf +
-%   max(t_p1_suff, t_p2_suff + t_peer_tr) + t_p1_trunc + t_peer_syn + t_req_u + t_recon_sw + t_drv_spi
-% Wire sum (with P1_suff dominating P2_suff+t_peer_tr? Note: t_p2_suff_ar+t_peer_tr = 1.185 vs t_p1_suff_ar = 1.145)
-t_sw_online_base = 2.0322 * cpu_scale;
-t_meas_sw     = 0.45 * t_sw_online_base + 2.0 * aead_cpu_ms * cpu_scale;
-t_p1_suff_sw  = 0.25 * t_sw_online_base + 2.0 * aead_cpu_ms * cpu_scale;
-t_p1_trunc_sw = 0.10 * t_sw_online_base + 1.0 * aead_cpu_ms * cpu_scale;
-t_recon_sw    = 0.20 * t_sw_online_base + 2.0 * aead_cpu_ms * cpu_scale;
+% AEAD crypto placed on exact executing endpoints (serial enc/dec for uni, parallel enc/dec for full-duplex peer SPI):
+t_sw_online_base = hw.sw_online_base_ms_72m * cpu_scale;
+t_meas_sw     = 0.45 * t_sw_online_base + 2.0 * aead_one(b_acq_raw) + aead_one(b_meas_u_raw);
+t_p1_suff_sw  = 0.25 * t_sw_online_base + aead_one(b_meas_u_raw) + 2.0 * aead_one(b_suff_raw);
+t_p1_trunc_sw = 0.10 * t_sw_online_base + aead_one(b_trunc_raw) + 2.0 * aead_one(b_sync_raw) + aead_one(b_req_u_raw);
+t_recon_sw    = 0.20 * t_sw_online_base + aead_one(b_req_u_raw) + 2.0 * aead_one(b_acq_raw);
 
 t_p1_suff  = t_p1_suff_ar  + t_p1_suff_sw;
 t_p1_trunc = t_trunc_arith + t_p1_trunc_sw;
-t_p2_suff  = t_p2_suff_ar  + 0.15 * t_sw_online_base + 2.0 * aead_cpu_ms * cpu_scale;
-t_p2_trunc = t_trunc_arith + 0.05 * t_sw_online_base + 1.0 * aead_cpu_ms * cpu_scale;
+t_p2_suff  = t_p2_suff_ar  + 0.15 * t_sw_online_base + aead_one(b_perm_2_raw) + 2.0 * aead_one(b_suff_raw) + aead_one(b_trunc_raw);
+t_p2_trunc = t_trunc_arith + 0.05 * t_sw_online_base + 2.0 * aead_one(b_sync_raw) + aead_one(b_req_2_raw);
 
-% Cross-cycle feedback + prefix preparation overhead calibrated to hardware
-% aggregate path Lambda_fb = 18.218 ms at reference (nw=8, 72 MHz, 500k/2.25M)
-t_fb_sw   = 4.4170 * cpu_scale + 2.0 * aead_cpu_ms * cpu_scale; % M->G poll + Q30 L(a-u) + ChaCha20 refill prep
-t_pref_sw = 3.1844 * cpu_scale + 2.0 * aead_cpu_ms * cpu_scale; % State commit + ChaCha20 prefix expand + P1/P2 sync
+% Cross-cycle feedback + prefix preparation overhead calibrated to hardware Lambda_fb = 18.218 ms
+t_fb_sw      = hw.sw_fb_ms_72m   * cpu_scale + 2.0 * aead_one(b_acq_raw) + aead_one(b_fb_sp2_raw);
+t_pref_sw    = hw.sw_pref_ms_72m * cpu_scale + aead_one(b_fb_sp2_raw) + aead_one(b_pref_raw); % P2 dec(fb) + parallel enc(pref)
+t_p1_pref    = t_p1_pref_ar + aead_one(b_pref_raw) + 2.0 * aead_one(b_cfm_u_raw);             % parallel dec(pref) + enc/dec(confirm)
+t_p2_pref    = t_p2_pref_ar + aead_one(b_pref_raw);                                           % parallel dec(pref)
 
 %% 3. Build Per-Cycle Task Graph (NO Closed-Form Envelope Formulas!)
 res_names = {'CPU_ACQ', 'CPU_PROT', 'CPU_P1', 'CPU_P2', ...
@@ -188,8 +206,8 @@ for k = 0:(N_cycles - 1)
         i_fb2  = add_task('FB_SPI_P2',         k,   2, t_fb_sp2,   -inf, i_fbsw, 8);
         i_ppr  = add_task('PREF_PREP',         k+1, 3, t_pref_sw,  -inf, [i_fb2, i_p1tr, i_p2tr], [3, 4]);
         i_pspi = add_task('PREF_PEER_SPI',     k+1, 3, t_pref_spi, -inf, i_ppr, 9);
-        i_pp1  = add_task('PREF_ARITH_P1',     k+1, 3, t_p1_pref_ar, -inf, i_pspi, 3);
-        i_pp2  = add_task('PREF_ARITH_P2',     k+1, 3, t_p2_pref_ar, -inf, i_pspi, 4);
+        i_pp1  = add_task('PREF_ARITH_P1',     k+1, 3, t_p1_pref,    -inf, i_pspi, 3);
+        i_pp2  = add_task('PREF_ARITH_P2',     k+1, 3, t_p2_pref,    -inf, i_pspi, 4);
         i_pcfm = add_task('PREF_CONFIRM_UART', k+1, 3, t_cfm_u,    -inf, [i_pp1, i_pp2], 7);
         id_pref_p1(k+1)  = i_pp1;
         id_pref_p2(k+1)  = i_pp2;
@@ -348,7 +366,8 @@ t_online_stage_after_meas = t_peer_suf + max(t_p1_suff, t_p2_suff + t_peer_tr) +
     t_p1_trunc + t_peer_syn + t_req_u + t_recon_sw + t_drv_spi;
 b_online_analytic = t_acq_spi + t_meas_sw + t_meas_u + t_online_stage_after_meas;
 Lambda_fb_analytic = t_fb_sp1 + t_fb_sw + t_fb_sp2 + t_pref_sw + t_pref_spi + ...
-    max(t_p1_pref_ar, t_p2_pref_ar) + t_cfm_u + t_meas_u + t_online_stage_after_meas;
+    max(t_p1_pref, t_p2_pref) + t_cfm_u + t_meas_u + t_online_stage_after_meas;
+is_q_div = (Lambda_fb_analytic >= Ts_ms);
 
 des = struct();
 des.h_release_ms        = h_release_ms;
@@ -364,6 +383,13 @@ end
 des.first_lat_ms        = lat_ms(1);
 des.max_lat_ms          = max(lat_ms);
 des.max_lat_subseq_ms   = max_lat_sub;
+des.is_queue_divergent  = is_q_div;
+if is_q_div
+    des.steady_lat_ms = NaN;
+else
+    des.steady_lat_ms = max_lat_sub;
+end
+des.aead_pref_cpu_ms    = 2.0 * aead_one(b_pref_raw); % 747 B full-duplex enc+dec critical-path cost
 des.worst_blocking_task = blocking_tasks{worst_k};
 des.worst_blocking_res  = blocking_res{worst_k};
 des.worst_root_trigger  = root_trigger{worst_k};
@@ -371,7 +397,11 @@ des.prop1_b_online_ms   = b_online_analytic;
 des.prop1_Lambda_fb_ms  = Lambda_fb_analytic;
 des.prop1_knee_h_ms     = Ts_ms + b_online_analytic - Lambda_fb_analytic;
 des.prop1_max_h_ms      = Ts_ms + Du_ms - Lambda_fb_analytic;
-des.prop1_pred_ms       = max(b_online_analytic, h_release_ms + Lambda_fb_analytic - Ts_ms);
+if is_q_div
+    des.prop1_pred_ms = NaN;
+else
+    des.prop1_pred_ms = max(b_online_analytic, h_release_ms + Lambda_fb_analytic - Ts_ms);
+end
 des.n_tasks_executed    = n_tasks;
 end
 

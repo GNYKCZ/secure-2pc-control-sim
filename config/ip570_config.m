@@ -144,15 +144,37 @@ hw.online_framing_poll_ms = 1.65;
 hw.prefix_framing_ms      = 0.85;
 hw.feedback_client_ms     = 0.65;
 hw.receipt_delay_after_latch_ms = 0.129; % Hardware measured 10.003 + 0.126 - 10.000 = 0.129 ms
-hw.jitter_range_us        = 64.7;        % Measured Cortex-M3 arithmetic range (4655 cyc)
+hw.jitter_range_cycles    = 4655;        % Exact Table tab:arithmetic measured range (64.65 us)
+hw.jitter_range_us        = hw.jitter_range_cycles / hw.f_cpu_hz * 1e6; % 64.653 us (half = 32.33 us)
 hw.pool_slots             = 4;
 
+% Calibrated STM32F103 firmware software service anchors (72 MHz) shared by DES & Exp 4:
+%   - Online non-arithmetic software overhead calibrated to first-cycle median 6.430 ms
+%   - Cross-cycle feedback + prefix software overhead calibrated to Lambda_fb = 18.218 ms
+hw.sw_online_base_ms_72m  = 2.0322;
+hw.sw_fb_ms_72m           = 4.4170;
+hw.sw_pref_ms_72m         = 3.1844;
+
+% Byte-linear Cortex-M3 AEAD CPU model (ChaCha20-Poly1305 / ASCON-128a, no HW AES):
+%   Per-endpoint cost = aead_fixed_cyc + aead_cyc_per_byte * frame_payload_bytes
+hw.aead_tag_bytes         = 16;
+hw.aead_fixed_cyc         = 1500;          % Per-frame init/finalization overhead [cycles]
+hw.aead_cyc_per_byte_nom  = 40;            % Nominal Cortex-M3 byte rate [cycles/B]
+hw.aead_cyc_per_byte_band = [30, 40, 50];  % Sensitivity band [optimistic, nominal, conservative]
+
 % Real Table tab:resource-budget static SRAM breakdown on STM32F103 [bytes]
-hw.sram_p2_pool_bytes  = 1296;   % 4 slots * 320 B + 16 B pool metadata on Party 2
-hw.sram_p2_total_bytes = 17776;  % Highest-memory node (Party 2); base non-pool = 16480 B
-hw.sram_p2_base_bytes  = hw.sram_p2_total_bytes - hw.sram_p2_pool_bytes; % 16480 B (incl. 4096 B stack)
-hw.sram_p1_total_bytes = 17616;
-hw.sram_prot_total_bytes = 14400;
+% Unified ChaCha20-local-derivation formula shared by Exp 3 & Exp 4 (0 B discrepancy):
+%   S_P2^V1 = 14080 + 16 + [4*(nr + 2*nx) + 3*nr*nd + 5*nx] * (4*nw)
+%   S_P2^V2 = S_P2^V1 + (3*nr*nu + 3*nu) * (4*nw)
+%   At IP570 (nr=4, nx=3, nd=5, nu=1, nw=8): 14096 + (40 + 75)*32 = 17776 B (exact Table 4.2!)
+hw.sram_p2_pool_bytes       = 1296;   % 4 slots * (nr+2*nx)*32 + 16 B pool metadata on Party 2
+hw.sram_p2_pool_meta_bytes  = 16;
+hw.sram_p2_total_bytes      = 17776;  % Highest-memory node (Party 2); exact Table tab:resource-budget
+hw.sram_p2_base_bytes       = hw.sram_p2_total_bytes - hw.sram_p2_pool_bytes; % 16480 B
+hw.sram_p2_work_ip570_bytes = (3 * p.nr * p.nd + 5 * p.nx) * (4 * fp.nw_hw);  % 75*32 = 2400 B
+hw.sram_p2_fixed_base_bytes = hw.sram_p2_base_bytes - hw.sram_p2_work_ip570_bytes; % 14080 B
+hw.sram_p1_total_bytes      = 17616;
+hw.sram_prot_total_bytes    = 14400;
 
 % Real Chapter 4 hardware feedback-scan measurements (Table tab:feedback-results, N=768/level)
 % Used ONLY for non-circular overlay comparison on DES curves!
