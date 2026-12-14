@@ -281,13 +281,13 @@ for k_b = 1:4
 end
 ylabel(ax2, '相对变体 1 基准 (%)', 'FontSize', st.font_size_label);
 ax2.YColor = st.c_dark;
-ylim(ax2, [0, 178]);
+ylim(ax2, [0, 198]);
 
 yyaxis(ax2, 'right');
 yline(ax2, 20.0, '--', 'Color', st.c_red, 'LineWidth', 1.15, 'DisplayName', 'STM32F103 20 KB SRAM 上限');
 ylabel(ax2, 'P2 片上 SRAM 占用参考 (KB)', 'FontSize', st.font_size_label);
 ax2.YColor = st.c_red;
-ylim(ax2, [0, 178.0 * (sram_v1_nw8 / 1024.0) / 100.0]);
+ylim(ax2, [0, 198.0 * (sram_v1_nw8 / 1024.0) / 100.0]);
 
 st.apply_axes(ax2, 'boxed');
 xticks(ax2, 1:4);

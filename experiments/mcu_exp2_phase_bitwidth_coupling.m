@@ -288,21 +288,21 @@ ax4 = nexttile(tl, 4); hold(ax4, 'on');
 yyaxis(ax4, 'left');
 mgn6_arr = [sp_rows.margin_Du9_nw6_ms];
 mgn7_arr = [sp_rows.margin_Du9_nw7_ms];
-bh = bar(ax4, 1:n_sp, [mgn6_arr; mgn7_arr]', 'grouped', 'BarWidth', 0.54, 'EdgeColor', 'none');
+bh = bar(ax4, 1:n_sp, [mgn6_arr; mgn7_arr]', 'grouped', 'BarWidth', 0.62, 'EdgeColor', 'none');
 bh(1).FaceColor = st.c_blue; bh(1).DisplayName = '6 字 {\it p}_6: {\it D}_u(9)-{\it b}_{on}';
 bh(2).FaceColor = st.c_red;  bh(2).DisplayName = sprintf('7 字 {\\it p}_7: 字乘+%.1f%% / 前缀+%.1f%%', ...
     res2.arith_mul_inc_6to7_pct, res2.comm_prefix_inc_6to7_pct);
 for k_s = 1:n_sp
-    text(ax4, k_s - 0.14, 1.35, sprintf('%.2f', mgn6_arr(k_s)), ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-        'FontName', st.font_name, 'FontSize', 6.5, 'Color', 'w', 'FontWeight', 'bold');
-    text(ax4, k_s + 0.14, 1.35, sprintf('%.2f', mgn7_arr(k_s)), ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-        'FontName', st.font_name, 'FontSize', 6.5, 'Color', 'w', 'FontWeight', 'bold');
+    text(ax4, k_s - 0.15, 1.55, sprintf('%.2f', mgn6_arr(k_s)), ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', 'Rotation', 90, ...
+        'FontName', st.font_name, 'FontSize', 6.4, 'Color', 'w', 'FontWeight', 'bold');
+    text(ax4, k_s + 0.15, 1.55, sprintf('%.2f', mgn7_arr(k_s)), ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', 'Rotation', 90, ...
+        'FontName', st.font_name, 'FontSize', 6.4, 'Color', 'w', 'FontWeight', 'bold');
 end
 ylabel(ax4, '固定 {\it D}_u=9 ms 在线余量* (ms)', 'FontSize', st.font_size_label);
 ax4.YColor = st.c_blue;
-ylim(ax4, [0, 6.8]);
+ylim(ax4, [0, 7.6]);
 
 yyaxis(ax4, 'right');
 wc_mgn6 = [sp_rows.wc_p6_margin_bits];
@@ -316,21 +316,21 @@ plot(ax4, find(~wc_ok), wc_mgn6(~wc_ok), 'x', 'Color', st.c_red, 'LineWidth', 1.
 yline(ax4, 0.0, ':', 'Color', st.c_red, 'LineWidth', 1.0, 'HandleVisibility', 'off');
 for k_s = 1:n_sp
     if sp_rows(k_s).wc_p6_no_wrap
-        lbl_m = sprintf('+%.1f b (0回绕)', wc_mgn6(k_s));
+        lbl_m = sprintf('+%.1f b', wc_mgn6(k_s));
         col_m = [0.00, 0.45, 0.33];
         y_pos = wc_mgn6(k_s) + 0.22;
     else
-        lbl_m = '<0 b (越界回绕!)';
+        lbl_m = '<0 b (回绕!)';
         col_m = st.c_red;
-        y_pos = 0.28;
+        y_pos = 0.25;
     end
     text(ax4, k_s, y_pos, lbl_m, 'HorizontalAlignment', 'center', ...
-        'VerticalAlignment', 'bottom', 'FontName', st.font_name, 'FontSize', 6.2, 'Color', col_m, ...
+        'VerticalAlignment', 'bottom', 'FontName', st.font_name, 'FontSize', 6.3, 'Color', col_m, ...
         'BackgroundColor', [1, 1, 1], 'Margin', 0.8);
 end
 ylabel(ax4, '6 字协议最坏取模前余量 (bit)', 'FontSize', st.font_size_label);
 ax4.YColor = [0.00, 0.45, 0.33];
-ylim(ax4, [-1.4, 3.8]);
+ylim(ax4, [-0.8, 4.7]);
 
 st.apply_axes(ax4, 'boxed');
 xticks(ax4, 1:n_sp);
