@@ -1,0 +1,89 @@
+name: MCU Boundary Suite (MATLAB Cloud CI)
+
+on:
+  push:
+    branches:
+      - feat/mcu-boundary-suite
+      - dev
+      - main
+    paths:
+      - 'config/ip570_config.m'
+      - 'src/ip570_*.m'
+      - 'src/export_mcu_latex_tables.m'
+      - 'src/plot_style.m'
+      - 'src/protocol_analytics.m'
+      - 'src/secure_2pc_core.m'
+      - 'experiments/mcu_exp*.m'
+      - 'tests/verify_mcu_suite.m'
+      - 'run_mcu_suite.m'
+      - '.github/workflows/mcu-suite.yml'
+  workflow_dispatch:
+
+jobs:
+  matlab-mcu-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Noto Serif CJK SC fonts for Chinese figures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fontconfig
+          fc-cache -fv
+          fc-list : family | grep -i "Noto" | sort -u | head -n 20
+
+      - name: Set up MATLAB R2024b (Base MATLAB, zero toolboxes needed)
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2024b
+
+      - name: Run 4-Experiment MCU-Boundary Suite & Automated Assertions
+        uses: matlab-actions/run-command@v2
+        with:
+          command: |
+            addpath('src');
+            st_chk = plot_style();
+            fprintf('[CI-FONT] Selected plot_style font: %s\n', st_chk.font_name);
+            run_mcu_suite;
+
+      - name: Print checkcode warnings summary (if any)
+        if: always()
+        uses: matlab-actions/run-command@v2
+        with:
+          command: |
+            files = {
+              'run_mcu_suite.m', ...
+              'config/ip570_config.m', ...
+              'src/ip570_phasic_analysis.m', ...
+              'src/ip570_des_scheduler.m', ...
+              'src/export_mcu_latex_tables.m', ...
+              'experiments/mcu_exp1_des_prop1_full_regime.m', ...
+              'experiments/mcu_exp2_phase_bitwidth_coupling.m', ...
+              'experiments/mcu_exp3_hidden_L_and_pareto.m', ...
+              'experiments/mcu_exp4_design_space_and_aead.m', ...
+              'tests/verify_mcu_suite.m'
+            };
+            for i = 1:numel(files)
+              info = checkcode(files{i}, '-id');
+              if ~isempty(info)
+                fprintf('[CHECKCODE] %s (%d msgs):\n', files{i}, numel(info));
+                for j = 1:numel(info)
+                  fprintf('  L%d [%s]: %s\n', info(j).line, info(j).id, info(j).message);
+                end
+              end
+            end
+
+      - name: Upload MCU figures, LaTeX tables, and metrics JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcu-suite-outputs
+          path: |
+            outputs/figures/fig_mcu*.png
+            outputs/figures/fig_mcu*.pdf
+            outputs/tables/mcu_*.tex
+            outputs/mcu_metrics.json
+          if-no-files-found: warn
+          retention-days: 14

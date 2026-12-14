@@ -11,8 +11,12 @@ st = struct();
 avail_fonts = listfonts;
 if any(strcmp(avail_fonts, 'Noto Serif SC'))
     st.font_name = 'Noto Serif SC';
+elseif any(strcmp(avail_fonts, 'Noto Serif CJK SC'))
+    st.font_name = 'Noto Serif CJK SC';
 elseif any(strcmp(avail_fonts, 'SimSun'))
     st.font_name = 'SimSun';
+elseif any(strcmp(avail_fonts, 'Noto Sans CJK SC'))
+    st.font_name = 'Noto Sans CJK SC';
 else
     st.font_name = 'Microsoft YaHei UI';
 end
