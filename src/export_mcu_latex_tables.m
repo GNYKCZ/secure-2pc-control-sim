@@ -182,7 +182,7 @@ fid = fopen(filepath, 'w', 'n', 'UTF-8');
 if fid < 0
     error('export_mcu_latex_tables:IOError', 'Cannot write %s', filepath);
 end
-cleanup_obj = onCleanup(@() fclose(fid)); %#ok<NASGU>
+cleanup_obj = onCleanup(@() fclose(fid));
 for i = 1:numel(lines)
     fprintf(fid, '%s\n', lines{i});
 end

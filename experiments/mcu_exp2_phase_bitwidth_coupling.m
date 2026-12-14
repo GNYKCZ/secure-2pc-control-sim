@@ -71,7 +71,6 @@ sp_ratios = [0.50, 0.85, 0.95, 0.996];
 n_sp = numel(sp_ratios);
 two_bi = BigInteger.valueOf(2);
 p6_bi  = two_bi.pow(191).subtract(BigInteger.valueOf(19));
-p7_bi  = two_bi.pow(223).subtract(BigInteger.valueOf(235));
 log2_p6 = 191.0 + log2(1.0 - 19 * 2^(-191));
 
 sp_rows = struct( ...
@@ -277,7 +276,7 @@ ylim(ax3, [5.5, 7.6]); yticks(ax3, [6, 7]);
 yticklabels(ax3, {'6 (2^{191}-19)', '7 (2^{223}-235)'});
 
 st.apply_axes(ax3, 'boxed');
-xlim(ax3, [0.45, 1.01]);
+xlim(ax3, [0.45, 1.03]);
 xlabel(ax3, '归一化施加相位 \Delta / {\it T}_s (Q22, \kappa = 128)', 'FontSize', st.font_size_label);
 title(ax3, '(c) IP570 紧 6 字素域的保守换档与精确越界阈值', 'FontSize', st.font_size_title);
 lgd3 = legend(ax3, 'Location', 'northwest');
@@ -294,16 +293,16 @@ bh(1).FaceColor = st.c_blue; bh(1).DisplayName = '6 字 {\it p}_6: {\it D}_u(9)-
 bh(2).FaceColor = st.c_red;  bh(2).DisplayName = sprintf('7 字 {\\it p}_7: 字乘+%.1f%% / 前缀+%.1f%%', ...
     res2.arith_mul_inc_6to7_pct, res2.comm_prefix_inc_6to7_pct);
 for k_s = 1:n_sp
-    text(ax4, k_s - 0.14, mgn6_arr(k_s) + 0.08, sprintf('%.2f', mgn6_arr(k_s)), ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 6.6, 'Color', st.c_blue);
-    text(ax4, k_s + 0.14, mgn7_arr(k_s) + 0.08, sprintf('%.2f', mgn7_arr(k_s)), ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 6.6, 'Color', st.c_red);
+    text(ax4, k_s - 0.14, 1.35, sprintf('%.2f', mgn6_arr(k_s)), ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+        'FontName', st.font_name, 'FontSize', 6.5, 'Color', 'w', 'FontWeight', 'bold');
+    text(ax4, k_s + 0.14, 1.35, sprintf('%.2f', mgn7_arr(k_s)), ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+        'FontName', st.font_name, 'FontSize', 6.5, 'Color', 'w', 'FontWeight', 'bold');
 end
 ylabel(ax4, '固定 {\it D}_u=9 ms 在线余量* (ms)', 'FontSize', st.font_size_label);
 ax4.YColor = st.c_blue;
-ylim(ax4, [0, 5.8]);
+ylim(ax4, [0, 6.8]);
 
 yyaxis(ax4, 'right');
 wc_mgn6 = [sp_rows.wc_p6_margin_bits];
@@ -317,20 +316,21 @@ plot(ax4, find(~wc_ok), wc_mgn6(~wc_ok), 'x', 'Color', st.c_red, 'LineWidth', 1.
 yline(ax4, 0.0, ':', 'Color', st.c_red, 'LineWidth', 1.0, 'HandleVisibility', 'off');
 for k_s = 1:n_sp
     if sp_rows(k_s).wc_p6_no_wrap
-        lbl_m = sprintf('+%.1f b\n(0回绕)', wc_mgn6(k_s));
+        lbl_m = sprintf('+%.1f b (0回绕)', wc_mgn6(k_s));
         col_m = [0.00, 0.45, 0.33];
-        y_off = 0.16;
+        y_pos = wc_mgn6(k_s) + 0.22;
     else
-        lbl_m = sprintf('<0 b\n(越界回绕!)');
+        lbl_m = '<0 b (越界回绕!)';
         col_m = st.c_red;
-        y_off = 0.16;
+        y_pos = 0.28;
     end
-    text(ax4, k_s, wc_mgn6(k_s) + y_off, lbl_m, 'HorizontalAlignment', 'center', ...
-        'VerticalAlignment', 'bottom', 'FontName', st.font_name, 'FontSize', 6.3, 'Color', col_m);
+    text(ax4, k_s, y_pos, lbl_m, 'HorizontalAlignment', 'center', ...
+        'VerticalAlignment', 'bottom', 'FontName', st.font_name, 'FontSize', 6.2, 'Color', col_m, ...
+        'BackgroundColor', [1, 1, 1], 'Margin', 0.8);
 end
 ylabel(ax4, '6 字协议最坏取模前余量 (bit)', 'FontSize', st.font_size_label);
 ax4.YColor = [0.00, 0.45, 0.33];
-ylim(ax4, [-0.5, 3.6]);
+ylim(ax4, [-1.4, 3.8]);
 
 st.apply_axes(ax4, 'boxed');
 xticks(ax4, 1:n_sp);
@@ -339,7 +339,7 @@ xlabel(ax4, '固定施加相位 \Delta / {\it T}_s (同相位 6 字 vs 7 字对�
 title(ax4, '(d) 同相位纯字数跃迁代价与极端边界回绕核验*', 'FontSize', st.font_size_title);
 lgd4 = legend(ax4, 'Location', 'north');
 st.style_legend(lgd4, 'framed');
-lgd4.FontSize = 6.2;
+lgd4.FontSize = 6.1;
 
 st.save_figure(fig, fig_dir, 'fig_mcu2_phase_bitwidth_coupling');
 close(fig);
@@ -374,7 +374,7 @@ max_premod_bits = 0.0;
 min_margin_bits = inf;
 max_int_err = 0.0;
 
-for k = 0:(N_cyc - 1) %#ok<NASGU>
+for k = 0:(N_cyc - 1)
     m_vec = p.Cp * x + [sc.noise_pos_std_m * randn(); sc.noise_ang_std_rad * randn()];
     m_fp  = core.encode_double_mat(m_vec);
     m_int = core.decode_signed_mat(m_fp);

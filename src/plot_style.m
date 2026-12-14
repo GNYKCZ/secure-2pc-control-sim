@@ -9,16 +9,23 @@ st = struct();
 
 %% 1. Academic Serif Typography (matches reference paper's Noto Serif SC style)
 avail_fonts = listfonts;
-if any(strcmp(avail_fonts, 'Noto Serif SC'))
-    st.font_name = 'Noto Serif SC';
-elseif any(strcmp(avail_fonts, 'Noto Serif CJK SC'))
-    st.font_name = 'Noto Serif CJK SC';
-elseif any(strcmp(avail_fonts, 'SimSun'))
-    st.font_name = 'SimSun';
-elseif any(strcmp(avail_fonts, 'Noto Sans CJK SC'))
-    st.font_name = 'Noto Sans CJK SC';
-else
-    st.font_name = 'Microsoft YaHei UI';
+font_candidates = { ...
+    'Noto Serif SC', ...
+    'Noto Serif CJK SC', ...
+    'SimSun', ...
+    'AR PL SungtiL GB', ...
+    'AR PL UMing CN', ...
+    'AR PL UMing HK', ...
+    'WenQuanYi Zen Hei', ...
+    'Noto Sans CJK SC', ...
+    'Microsoft YaHei UI' ...
+};
+st.font_name = 'Microsoft YaHei UI';
+for k_f = 1:numel(font_candidates)
+    if any(strcmp(avail_fonts, font_candidates{k_f}))
+        st.font_name = font_candidates{k_f};
+        break;
+    end
 end
 
 st.font_size_axis   = 8.2;

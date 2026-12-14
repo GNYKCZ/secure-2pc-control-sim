@@ -234,7 +234,7 @@ for i = 1:n_tasks
 end
 ready = find(indeg == 0);
 
-for step_cnt = 1:n_tasks %#ok<NASGU>
+for step_cnt = 1:n_tasks
     n_r = numel(ready);
     est = zeros(n_r, 1);
     pri = zeros(n_r, 1);

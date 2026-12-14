@@ -178,7 +178,7 @@ fid = fopen(json_path, 'w', 'n', 'UTF-8');
 if fid < 0
     error('verify_mcu_suite:IOError', 'Cannot open %s for writing.', json_path);
 end
-cleanup_obj = onCleanup(@() fclose(fid)); %#ok<NASGU>
+cleanup_obj = onCleanup(@() fclose(fid));
 fwrite(fid, jsonencode(report, 'PrettyPrint', true), 'char');
 
 fprintf('\n  Summary: %d / %d checks PASSED (%d FAILED)\n', n_pass, n_total, n_fail);

@@ -132,8 +132,6 @@ end
 be8 = 32; be6 = 24;
 v1_pref_b8 = hw.hdr_std_bytes + (nr * (nx + nm)     + nx)     * be8; % 747 B (exact Table Ch. 4!)
 v2_pref_b8 = hw.hdr_std_bytes + (nr * (nx_ext + nm) + nx_ext) * be8; % 907 B (+21.4%)
-v1_pref_b6 = hw.hdr_std_bytes + (nr * (nx + nm)     + nx)     * be6; % 563 B
-v2_pref_b6 = hw.hdr_std_bytes + (nr * (nx_ext + nm) + nx_ext) * be6; % 683 B (+21.3%)
 v1_suff_b8 = hw.hdr_std_bytes + nm * be8;                             % 75 B (unchanged in V2!)
 
 % Online latency (calibrated DES plateau): IDENTICAL for V1 and V2 (+0.0% online penalty!)
@@ -268,31 +266,36 @@ v2_m = [v1_suff_b8, v2_pref_b8, v2_bon8_ms, sram_v2_nw8/1024];
 bh = bar(ax2, 1:4, [100*ones(1,4); 100*(v2_m./v1_m)]', 'grouped', 'BarWidth', 0.60, 'EdgeColor', 'none');
 bh(1).FaceColor = st.c_blue;   bh(1).DisplayName = '变体 1: 持 {\it L} (4\times5, {\it n}_w=8)';
 bh(2).FaceColor = st.c_purple; bh(2).DisplayName = '变体 2: 藏 {\it L} (4\times6, {\it n}_w=8)';
-raw_lbl = {sprintf('%dB', v1_suff_b8), sprintf('%d\\rightarrow%dB', v1_pref_b8, v2_pref_b8), ...
-           sprintf('%.2fms', v1_bon8_ms), sprintf('%.1f\\rightarrow%.1fKB', sram_v1_nw8/1024, sram_v2_nw8/1024)};
+raw_lbl = {sprintf('%d B', v1_suff_b8), sprintf('%d\\rightarrow%d B', v1_pref_b8, v2_pref_b8), ...
+           sprintf('%.2f ms', v1_bon8_ms), sprintf('%.1f\\rightarrow%.1f KB', sram_v1_nw8/1024, sram_v2_nw8/1024)};
 for k_b = 1:4
     pct_b = 100 * (v2_m(k_b)/v1_m(k_b) - 1);
-    text(ax2, k_b + 0.16, 100*(v2_m(k_b)/v1_m(k_b)) + 3.5, sprintf('%+.1f%%\n(%s)', pct_b, raw_lbl{k_b}), ...
+    top_y = 100 * (v2_m(k_b)/v1_m(k_b));
+    % Place delta % cleanly above bar (clear of the 115.2% 20-KB reference line!)
+    y_lbl = max(top_y + 3.5, 118.5);
+    if k_b == 2, y_lbl = top_y + 3.5; end
+    text(ax2, k_b + 0.14, y_lbl, sprintf('%+.1f%%\n(%s)', pct_b, raw_lbl{k_b}), ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
-        'FontName', st.font_name, 'FontSize', 6.4, 'Color', st.c_purple);
+        'FontName', st.font_name, 'FontSize', 6.1, 'Color', st.c_purple, ...
+        'BackgroundColor', [1, 1, 1], 'Margin', 0.6);
 end
 ylabel(ax2, '相对变体 1 基准 (%)', 'FontSize', st.font_size_label);
 ax2.YColor = st.c_dark;
-ylim(ax2, [0, 155]);
+ylim(ax2, [0, 178]);
 
 yyaxis(ax2, 'right');
 yline(ax2, 20.0, '--', 'Color', st.c_red, 'LineWidth', 1.15, 'DisplayName', 'STM32F103 20 KB SRAM 上限');
 ylabel(ax2, 'P2 片上 SRAM 占用参考 (KB)', 'FontSize', st.font_size_label);
 ax2.YColor = st.c_red;
-ylim(ax2, [0, 155.0 * (sram_v1_nw8 / 1024.0) / 100.0]);
+ylim(ax2, [0, 178.0 * (sram_v1_nw8 / 1024.0) / 100.0]);
 
 st.apply_axes(ax2, 'boxed');
 xticks(ax2, 1:4);
 xticklabels(ax2, {'在线后缀', '状态前缀', '在线延迟', 'P2 SRAM'});
 title(ax2, '(b) 全隐藏 {\it L} 代价隔离在前缀且满足 20 KB SRAM', 'FontSize', st.font_size_title);
-lgd2 = legend(ax2, 'Location', 'northwest');
+lgd2 = legend(ax2, 'Location', 'north', 'NumColumns', 2);
 st.style_legend(lgd2, 'framed');
-lgd2.FontSize = 6.2;
+lgd2.FontSize = 6.0;
 
 % Panel (c): IP570 Quantization Error vs 32-bit Word Count Pareto Knee (kappa=128)
 ax3 = nexttile(tl, 3); hold(ax3, 'on');

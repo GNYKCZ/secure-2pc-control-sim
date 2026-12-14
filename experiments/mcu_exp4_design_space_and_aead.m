@@ -15,7 +15,6 @@ function res4 = mcu_exp4_design_space_and_aead(cfg, fig_dir)
 %        and Chapter 6 Sec. 6.2!).
 
 fprintf('\n=== [MCU Exp 4] Microcontroller Design-Space Atlas, 20 KB SRAM Wall & AEAD Sensitivity ===\n');
-p  = cfg.plant;
 hw = cfg.hw;
 fp = cfg.fp;
 sc = cfg.scenario;
@@ -58,15 +57,14 @@ for j = 1:numel(Ts_grid_ms)
 end
 
 b_on_dr   = NaN(size(Ts_grid_ms));
-b_fb_dr   = NaN(size(Ts_grid_ms));
 b_stab_dr = NaN(size(Ts_grid_ms));
 b_nw7_dr  = NaN(size(Ts_grid_ms));
 for j = 1:numel(Ts_grid_ms)
     ix = find(feas_on(:, j), 1, 'first');   if ~isempty(ix), b_on_dr(j)   = dr_grid(ix); end
-    ix = find(feas_fb(:, j), 1, 'last');    if ~isempty(ix), b_fb_dr(j)   = dr_grid(ix); end
     ix = find(feas_stab(:, j), 1, 'last');  if ~isempty(ix), b_stab_dr(j) = dr_grid(ix); end
     ix = find(nw_q22_map(:, j) >= 7, 1, 'first'); if ~isempty(ix), b_nw7_dr(j) = dr_grid(ix); end
 end
+Ts_fb_wall_ms = t_rcpt + L_fb8_ms + 1.0; % Exact vertical cross-cycle feedback period wall (19.35 ms)
 
 % Check exact nominal point (20 ms, 0.50) and 30 ms stability boundary (matches Table 4.7: 10.541 ms)
 idx_30 = find(abs(Ts_grid_ms - 30.0) < 0.15, 1, 'first');
@@ -219,19 +217,20 @@ ax1 = nexttile(tl, 1); hold(ax1, 'on');
 contourf(ax1, TS, DR, double(feas_jnt), [0.5, 1.5], 'LineStyle', 'none', ...
     'FaceColor', st.c_green, 'FaceAlpha', 0.24, 'DisplayName', '联合可行域');
 plot(ax1, Ts_grid_ms, b_on_dr,   '-',  'Color', st.c_blue,   'LineWidth', 1.75, 'DisplayName', '① 在线截止下界');
-plot(ax1, Ts_grid_ms, b_fb_dr,   '-',  'Color', st.c_purple, 'LineWidth', 1.75, 'DisplayName', '② 反馈释放上界');
+xline(ax1, Ts_fb_wall_ms, '-', 'Color', st.c_purple, 'LineWidth', 1.75, ...
+    'DisplayName', sprintf('② 反馈下界 {\\it T}_s=%.2f ms', Ts_fb_wall_ms));
 plot(ax1, Ts_grid_ms, b_stab_dr, '-',  'Color', st.c_red,    'LineWidth', 1.75, 'DisplayName', '③ IP570 稳定界 (\rho=1)');
 plot(ax1, Ts_grid_ms, b_nw7_dr,  '--', 'Color', st.c_orange, 'LineWidth', 1.45, 'DisplayName', 'Q22 字数跳变 (6\rightarrow7)');
-plot(ax1, 20.0, 0.50, 'p', 'MarkerSize', 10.0, 'MarkerFaceColor', st.c_amber, ...
+plot(ax1, 20.0, 0.50, 'p', 'MarkerSize', 10.5, 'MarkerFaceColor', st.c_amber, ...
     'MarkerEdgeColor', st.c_dark, 'LineWidth', 0.85, 'DisplayName', '实机工作点 (20 ms, 0.50)');
 st.apply_axes(ax1, 'open');
-xlim(ax1, [14, 34]); ylim(ax1, [0.15, 1.02]);
+xlim(ax1, [14, 34]); ylim(ax1, [0.15, 1.04]);
 xlabel(ax1, '采样周期 {\it T}_s (ms)', 'FontSize', st.font_size_label);
 ylabel(ax1, '归一化施加相位 \Delta / {\it T}_s', 'FontSize', st.font_size_label);
 title(ax1, '(a) IP570 三边界实时—控制联合可行域*', 'FontSize', st.font_size_title);
-lgd1 = legend(ax1, 'Location', 'southwest');
+lgd1 = legend(ax1, 'Location', 'northeast');
 st.style_legend(lgd1, 'framed');
-lgd1.FontSize = 6.2;
+lgd1.FontSize = 6.1;
 
 % Panel (b): Controller Dimension Scaling x MCU Tiers
 ax2 = nexttile(tl, 2); hold(ax2, 'on');
@@ -297,12 +296,12 @@ plot(ax4, baud_scan_k, lat_aead_spi45_ms, '-.', 'Color', st.c_green,  'LineWidth
     'DisplayName', '完整 AEAD + SPI 4.5 MHz');
 yline(ax4, 9.0, '--', 'Color', st.c_dark, 'LineWidth', 1.15, 'DisplayName', '严格截止 {\it D}_u = 9 ms');
 xline(ax4, 500, ':', 'Color', st.c_gray, 'LineWidth', 1.0, 'HandleVisibility', 'off');
-text(ax4, 830, 10.65, sprintf('500 kbaud 加完整 AEAD 超期\n(%.2f ms; 升级 SPI 4.5M -> %.2f ms)', ...
-    res4.lat_500k_aead_full_ms, res4.lat_500k_aead_spi45_ms), ...
-    'FontName', st.font_name, 'FontSize', 6.4, 'Color', st.c_red, ...
+text(ax4, 565, 10.72, {sprintf('500k 完整 AEAD: %.2f ms', res4.lat_500k_aead_full_ms), ...
+    sprintf('升 SPI 4.5M: %.2f ms (<9 ms)', res4.lat_500k_aead_spi45_ms)}, ...
+    'Interpreter', 'none', 'FontName', st.font_name, 'FontSize', 6.3, 'Color', st.c_red, ...
     'BackgroundColor', [1,1,1], 'EdgeColor', st.c_light_gray, 'Margin', 1.8);
 st.apply_axes(ax4, 'open');
-xlim(ax4, [450, 2500]); ylim(ax4, [4.8, 11.6]);
+xlim(ax4, [450, 2500]); ylim(ax4, [4.7, 11.7]);
 xlabel(ax4, '片间 UART 波特率 (kbaud，{\it h}_0 = 10.13 ms 实机回执相位)', 'FontSize', st.font_size_label);
 ylabel(ax4, '独立 DES 验收延迟 (ms)', 'FontSize', st.font_size_label);
 title(ax4, '(d) 启用在线 AEAD 认证的串口提速门槛核算*', 'FontSize', st.font_size_title);

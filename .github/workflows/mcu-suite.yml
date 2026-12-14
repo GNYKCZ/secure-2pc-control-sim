@@ -27,12 +27,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Noto Serif CJK SC fonts for Chinese figures
+      - name: Install TrueType CJK Serif fonts for Chinese MATLAB figures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fontconfig
-          fc-cache -fv
-          fc-list : family | grep -i "Noto" | sort -u | head -n 20
+          sudo apt-get install -y --no-install-recommends fonts-arphic-gbsn00lp fonts-arphic-uming fonts-wqy-zenhei fontconfig curl
+          sudo mkdir -p /usr/share/fonts/truetype/noto-sc
+          curl -fsSL -o /tmp/NotoSerifSC.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf" || true
+          if [ -s /tmp/NotoSerifSC.ttf ]; then sudo cp /tmp/NotoSerifSC.ttf /usr/share/fonts/truetype/noto-sc/NotoSerifSC.ttf; fi
+          sudo fc-cache -fv
+          fc-list :lang=zh file family | sort -u | head -n 25
 
       - name: Set up MATLAB R2024b (Base MATLAB, zero toolboxes needed)
         uses: matlab-actions/setup-matlab@v2
@@ -44,6 +47,9 @@ jobs:
         with:
           command: |
             addpath('src');
+            af = listfonts;
+            cjk = af(contains(lower(af), {'noto','ar pl','wen','zen','song','ming','cjk','serif'}));
+            fprintf('[CI-FONT] MATLAB listfonts CJK candidates (%d): %s\n', numel(cjk), strjoin(cjk', ', '));
             st_chk = plot_style();
             fprintf('[CI-FONT] Selected plot_style font: %s\n', st_chk.font_name);
             run_mcu_suite;
